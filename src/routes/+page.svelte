@@ -39,7 +39,7 @@
 			}
 		);
 
-		// 2. Observer for Horizontal Alternating Slide-In Transitions
+		// 2. Observer for Subtle Vertical Settle Transitions
 		revealObserver = new IntersectionObserver(
 			(entries) => {
 				entries.forEach((entry) => {
@@ -49,19 +49,15 @@
 				});
 			},
 			{
-				threshold: 0.15
+				threshold: 0.04
 			}
 		);
 
 		sections.forEach((section, index) => {
 			observer?.observe(section);
-			// Setup initial transition classes for sections after hero
+			// Setup subtle reveal for sections after hero
 			if (index > 0) {
-				const isOdd = (index + 1) % 2 !== 0;
-				section.classList.add(
-					'transition-reveal',
-					isOdd ? 'reveal-from-right' : 'reveal-from-left'
-				);
+				section.classList.add('transition-reveal', 'reveal-settle');
 				revealObserver?.observe(section);
 			}
 		});
@@ -156,22 +152,18 @@
 	:global(.transition-reveal) {
 		opacity: 0;
 		transition:
-			opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-			transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+			opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+			transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 		will-change: transform, opacity;
 	}
 
-	:global(.reveal-from-right) {
-		transform: translateX(50px);
-	}
-
-	:global(.reveal-from-left) {
-		transform: translateX(-50px);
+	:global(.reveal-settle) {
+		transform: translateY(14px);
 	}
 
 	:global(.transition-reveal.is-revealed) {
 		opacity: 1;
-		transform: translateX(0);
+		transform: translateY(0);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

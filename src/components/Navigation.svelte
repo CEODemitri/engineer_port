@@ -84,7 +84,7 @@
 <!-- ─── Mobile Fixed Top Bar ─── -->
 <header
 	id="mobile-nav"
-	class="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-[#E5E5E5] px-5 py-3 flex items-center justify-between"
+	class="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white/85 backdrop-blur-md border-b border-[#E5E5E5] px-5 py-2.5 flex items-center justify-between"
 >
 	<a
 		href="#home"
@@ -94,11 +94,12 @@
 	>
 		<StickManLogo
 			section={activeSection}
-			size={32}
+			size={30}
 			color="#000000"
 			class="transition-transform duration-200 group-hover:scale-105"
 		/>
-		<span class="font-heading text-sm text-[#000000] tracking-wider">DEMITRI</span>
+		<span class="font-heading text-sm text-[#000000] tracking-wider whitespace-nowrap">DEMITRI</span
+		>
 	</a>
 
 	<!-- Lucide Menu Hamburger button -->
@@ -110,9 +111,9 @@
 		aria-expanded={mobileMenuOpen}
 	>
 		{#if mobileMenuOpen}
-			<X size={24} />
+			<X size={22} />
 		{:else}
-			<Menu size={24} />
+			<Menu size={22} />
 		{/if}
 	</button>
 </header>
@@ -166,13 +167,13 @@
 						>
 							<span class="flex items-center gap-3">
 								{#if isActive}
-									<span class="w-2 h-2 bg-[#B76E79]" aria-hidden="true"></span>
+									<span class="w-1.5 h-1.5 bg-[#8A4650]" aria-hidden="true"></span>
 								{/if}
 								<span class="font-heading text-lg {isActive ? 'text-black' : 'text-[#333333]'}">
 									{item.label}
 								</span>
 							</span>
-							<span class="font-mono text-xs text-[#B76E79]">{item.number}</span>
+							<span class="font-mono text-xs text-[#8A4650] tabular-nums">{item.number}</span>
 						</a>
 					</li>
 				{/each}
@@ -182,8 +183,8 @@
 
 	<div class="pt-6 border-t border-[#E5E5E5]">
 		<p class="font-mono text-[0.7rem] text-[#666666] uppercase tracking-wider">
-			MARCHING TOWARDS THE FUTURE
+			Marching Towards The Future
 		</p>
-		<p class="font-mono text-[0.65rem] text-[#999999] mt-1">&copy; 2024 DEMITRI</p>
+		<p class="font-mono text-[0.65rem] text-[#888888] mt-1">&copy; 2026 DEMITRI</p>
 	</div>
 </div>
