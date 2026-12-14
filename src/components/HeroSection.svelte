@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { PORTFOLIO_CONTENT } from '$lib/constants';
 
 	let h1El = $state<HTMLElement | null>(null);
@@ -10,7 +10,21 @@
 	let letterSpacing = $state('0.285em');
 	let halloLetterSpacing = $state('0.4em');
 
+	function getGermanGreeting(hour: number = new Date().getHours()): string {
+		if (hour >= 5 && hour < 12) {
+			return 'GUTEN MORGEN ICH BIN';
+		} else if (hour >= 12 && hour < 18) {
+			return 'GUTEN TAG ICH BIN';
+		} else if (hour >= 18 && hour < 22) {
+			return 'GUTEN ABEND ICH BIN';
+		} else {
+			return 'GUTE NACHT ICH BIN';
+		}
+	}
+
+	let greeting = $state(getGermanGreeting());
 	let resizeObserver: ResizeObserver | null = null;
+	let greetingInterval: ReturnType<typeof setInterval> | null = null;
 
 	function syncWidth() {
 		if (h1El && measureSpan) {
@@ -32,7 +46,7 @@
 			const baseHalloWidth = halloMeasureSpan.getBoundingClientRect().width;
 
 			if (targetWidth > 0 && baseHalloWidth > 0) {
-				const gaps = 12; // "HALLO ICH BIN" length 13 - 1
+				const gaps = Math.max(1, greeting.length - 1);
 				const spacingPx = Math.max(0, (targetWidth - baseHalloWidth) / gaps);
 				halloLetterSpacing = `${spacingPx.toFixed(2)}px`;
 
@@ -45,9 +59,21 @@
 		}
 	}
 
+	async function updateGreeting() {
+		const nextGreeting = getGermanGreeting();
+		if (nextGreeting !== greeting) {
+			greeting = nextGreeting;
+			await tick();
+			syncWidth();
+		}
+	}
+
 	onMount(() => {
 		if (typeof window !== 'undefined') {
+			updateGreeting();
 			syncWidth();
+
+			greetingInterval = setInterval(updateGreeting, 60_000);
 
 			if (document.fonts) {
 				document.fonts.ready.then(() => {
@@ -69,6 +95,9 @@
 	onDestroy(() => {
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', syncWidth);
+		}
+		if (greetingInterval) {
+			clearInterval(greetingInterval);
 		}
 		if (resizeObserver) {
 			resizeObserver.disconnect();
@@ -145,7 +174,7 @@
 		style="letter-spacing: 0px;"
 		aria-hidden="true"
 	>
-		HALLO ICH BIN
+		{greeting}
 	</span>
 
 	<!-- Top Header Metadata -->
@@ -165,13 +194,13 @@
 	<div
 		class="my-auto flex w-full max-w-5xl flex-col items-center justify-center text-center py-8 sm:py-12"
 	>
-		<!-- "HALLO ICH BIN" Greeting -->
+		<!-- Dynamic Time-of-Day German Greeting -->
 		<p
 			bind:this={halloEl}
 			class="font-mono text-[0.7rem] sm:text-xs will-change-transform mb-3 inline-block w-fit select-none font-medium uppercase leading-none text-[#666666] whitespace-nowrap sm:mb-3.5"
 			style="letter-spacing: {halloLetterSpacing}; margin-right: -{halloLetterSpacing}; transform: translateX(0px);"
 		>
-			HALLO ICH BIN
+			{greeting}
 		</p>
 
 		<!-- Interactive Wordmark Cluster with Liquid Metallic Rose-Gold Specular Glint -->
