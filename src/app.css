@@ -1,39 +1,39 @@
 @import 'tailwindcss';
 
 @theme {
-	--font-heading: 'Archivo Black', -apple-system, BlinkMacSystemFont, sans-serif;
-	--font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-heading: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-body: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 	--font-mono: 'JetBrains Mono', monospace;
 	--font-mincho: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
 
 	--color-white: #ffffff;
-	--color-offwhite: #fafafa;
-	--color-lightgrey: #f5f5f5;
-	--color-border: #e5e5e5;
-	--color-black: #000000;
-	--color-darkgrey: #333333;
-	--color-mediumgrey: #666666;
+	--color-ivory: #faf6f0;
+	--color-offwhite: #fbfaf8;
+	--color-ink: #1d1b2e;
+	--color-muted: #55535f;
+	--color-subtle: #64626e;
+	--color-border: #e4e1db;
 	--color-steelblue: #4682b4;
-	--color-electricgreen: #39ff14;
 	--color-rosegold: #b76e79;
+	--color-peach: #f7c6b2;
+	--color-powder: #b7d3f3;
+	--color-mint: #bee5d3;
+	--color-butter: #f6e3a1;
+	--color-lilac: #cdbbf2;
 }
 
 :root {
-	--font-heading: 'Archivo Black', -apple-system, BlinkMacSystemFont, sans-serif;
-	--font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-heading: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-body: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 	--font-mono: 'JetBrains Mono', monospace;
 	--font-mincho: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
 
-	--color-white: #ffffff;
-	--color-offwhite: #fafafa;
-	--color-lightgrey: #f5f5f5;
-	--color-border: #e5e5e5;
-	--color-black: #000000;
-	--color-darkgrey: #333333;
-	--color-mediumgrey: #666666;
-	--color-steelblue: #4682b4;
-	--color-electricgreen: #39ff14;
-	--color-rosegold: #b76e79;
+	--ink: #1d1b2e;
+	--ivory: #faf6f0;
+	--canvas: #fbfaf8;
+	--muted: #55535f;
+	--subtle: #64626e;
+	--border-hairline: rgba(29, 27, 46, 0.11);
 }
 
 /* ─── Global Reset & Typography ─── */
@@ -41,32 +41,29 @@
 *::before,
 *::after {
 	box-sizing: border-box;
-	border-radius: 0 !important; /* Strict 0 border-radius on cards, buttons, containers */
 }
 
 html {
-	background-color: var(--color-white);
-	color: var(--color-darkgrey);
+	background-color: var(--canvas);
+	color: var(--ink);
 	font-family: var(--font-body);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	scroll-behavior: smooth;
-	scroll-snap-type: y proximity;
 	overflow-y: auto;
 }
 
 body {
-	background-color: var(--color-white);
-	color: var(--color-darkgrey);
+	background-color: var(--canvas);
+	color: var(--ink);
 	font-family: var(--font-body);
 	line-height: 1.65;
 	overflow-x: hidden;
 }
 
-/* ─── Scroll Snap Sections (All screen sizes) ─── */
+/* ─── Section Spacing & Scroll Target Margin ─── */
 .snap-section {
-	scroll-snap-align: start;
-	scroll-snap-stop: normal;
+	scroll-margin-top: 2rem;
 	min-height: 100vh;
 	min-height: 100dvh;
 }
@@ -74,15 +71,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
-		scroll-snap-type: none;
 	}
 }
 
 /* ─── Typography Utility Classes ─── */
 .font-heading {
 	font-family: var(--font-heading);
-	font-weight: 400;
-	text-transform: uppercase;
+	font-weight: 600;
 }
 
 .font-body {
@@ -98,122 +93,6 @@ body {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Scales from spec */
-.h1-hero {
-	font-family: var(--font-heading);
-	font-weight: 400;
-	font-size: clamp(2.5rem, 6vw, 5rem);
-	line-height: 1.05;
-	letter-spacing: -0.02em;
-	text-transform: uppercase;
-	color: var(--color-black);
-}
-
-.h2-section {
-	font-family: var(--font-heading);
-	font-weight: 400;
-	font-size: clamp(1.75rem, 4vw, 2.5rem);
-	line-height: 1.1;
-	letter-spacing: -0.01em;
-	text-transform: uppercase;
-	color: var(--color-black);
-}
-
-.h3-card {
-	font-family: var(--font-heading);
-	font-weight: 400;
-	font-size: 1.125rem;
-	text-transform: uppercase;
-	color: var(--color-black);
-}
-
-.text-body {
-	font-family: var(--font-body);
-	font-size: 1rem;
-	line-height: 1.7rem;
-	color: var(--color-darkgrey);
-}
-
-.caption-mono {
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
-	color: var(--color-mediumgrey);
-}
-
-.btn-text {
-	font-family: var(--font-body);
-	font-weight: 600;
-	font-size: 0.75rem;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-}
-
-/* ─── Frosted Glass & White-on-White Stencil Surfaces ─── */
-.spec-card {
-	background-color: rgba(255, 255, 255, 0.74);
-	backdrop-filter: blur(12px) saturate(115%);
-	-webkit-backdrop-filter: blur(12px) saturate(115%);
-	border: 1px solid var(--color-border);
-	border-radius: 0;
-}
-
-.stencil-glass {
-	background-color: rgba(255, 255, 255, 0.74);
-	backdrop-filter: blur(12px) saturate(115%);
-	-webkit-backdrop-filter: blur(12px) saturate(115%);
-	border: 1px solid #e5e5e8;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.035);
-}
-
-.stencil-plate {
-	background-color: rgba(250, 250, 252, 0.58);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	border: 1px solid #ededf0;
-}
-
-/* ─── Focus Visible Accessibility ─── */
-:focus-visible {
-	outline: 2px solid var(--color-steelblue) !important;
-	outline-offset: 2px !important;
-}
-
-/* ─── Skip link accessibility ─── */
-.skip-to-content {
-	position: absolute;
-	top: -100px;
-	left: 1rem;
-	background: var(--color-black);
-	color: var(--color-white);
-	padding: 0.5rem 1rem;
-	z-index: 9999;
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	text-transform: uppercase;
-	letter-spacing: 0.1em;
-}
-
-.skip-to-content:focus {
-	top: 1rem;
-}
-
-/* ─── Scrollbar ─── */
-::-webkit-scrollbar {
-	width: 4px;
-}
-::-webkit-scrollbar-track {
-	background: var(--color-white);
-}
-::-webkit-scrollbar-thumb {
-	background: #cccccc;
-}
-::-webkit-scrollbar-thumb:hover {
-	background: var(--color-mediumgrey);
-}
-
-/* ─── Japanese Editorial Typography ─── */
 .font-mincho {
 	font-family: var(--font-mincho);
 }
@@ -223,19 +102,109 @@ body {
 	text-orientation: upright;
 }
 
-/* ─── Element-Tinted Magazine Glass Cover (Dissolve Transition) ─── */
+/* ─── Frosted Editorial Pastel & Ivory Surfaces ─── */
+.spec-card {
+	background-color: rgba(255, 255, 255, 0.82);
+	backdrop-filter: blur(14px) saturate(115%);
+	-webkit-backdrop-filter: blur(14px) saturate(115%);
+	border: 1px solid var(--border-hairline);
+}
+
+.stencil-glass {
+	background-color: rgba(255, 255, 255, 0.78);
+	backdrop-filter: blur(14px) saturate(115%);
+	-webkit-backdrop-filter: blur(14px) saturate(115%);
+	border: 1px solid rgba(29, 27, 46, 0.1);
+	box-shadow: 0 18px 46px rgba(29, 27, 46, 0.06);
+}
+
+.stencil-plate {
+	background-color: rgba(250, 246, 240, 0.65);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	border: 1px solid rgba(29, 27, 46, 0.07);
+}
+
+/* ─── Foldwild-Inspired Soft Ground Shadow & Tactile Motion ─── */
+.sculpture-shadow {
+	border-radius: 50%;
+	background: rgba(29, 27, 46, 0.22);
+	filter: blur(14px);
+}
+
+.pill-cta {
+	transition:
+		transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 0.25s ease;
+}
+
+.pill-cta:hover {
+	transform: translateY(-3px);
+}
+
+.pill-cta:hover .pill-arrow {
+	transform: translateX(5px);
+}
+
+.pill-arrow {
+	transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ─── Focus Visible Accessibility ─── */
+:focus-visible {
+	outline: 2px solid #4682b4 !important;
+	outline-offset: 2px !important;
+}
+
+/* ─── Skip link accessibility ─── */
+.skip-to-content {
+	position: absolute;
+	top: -100px;
+	left: 1rem;
+	background: var(--ink);
+	color: var(--ivory);
+	padding: 0.5rem 1rem;
+	border-radius: 9999px;
+	z-index: 9999;
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.skip-to-content:focus {
+	top: 1rem;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar {
+	width: 5px;
+}
+::-webkit-scrollbar-track {
+	background: var(--canvas);
+}
+::-webkit-scrollbar-thumb {
+	background: rgba(29, 27, 46, 0.2);
+	border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: rgba(29, 27, 46, 0.45);
+}
+
+/* ─── Element-Tinted Glass Overlay (Dissolve Transition) ─── */
 .element-glass-overlay {
 	opacity: 1;
-	backdrop-filter: blur(5px) saturate(135%);
-	-webkit-backdrop-filter: blur(5px) saturate(135%);
+	backdrop-filter: blur(4px) saturate(125%);
+	-webkit-backdrop-filter: blur(4px) saturate(125%);
 	transform: scale(1);
 	filter: blur(0px);
 	transition:
-		opacity 700ms cubic-bezier(0.25, 1, 0.5, 1),
-		backdrop-filter 700ms cubic-bezier(0.25, 1, 0.5, 1),
-		-webkit-backdrop-filter 700ms cubic-bezier(0.25, 1, 0.5, 1),
-		transform 700ms cubic-bezier(0.25, 1, 0.5, 1),
-		filter 700ms cubic-bezier(0.25, 1, 0.5, 1);
+		opacity 650ms cubic-bezier(0.16, 1, 0.3, 1),
+		backdrop-filter 650ms cubic-bezier(0.16, 1, 0.3, 1),
+		-webkit-backdrop-filter 650ms cubic-bezier(0.16, 1, 0.3, 1),
+		transform 650ms cubic-bezier(0.16, 1, 0.3, 1),
+		filter 650ms cubic-bezier(0.16, 1, 0.3, 1);
 	will-change: opacity, backdrop-filter, transform, filter;
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { PORTFOLIO_CONTENT } from '$lib/constants';
+	import { ArrowUpRight } from './icons';
 	import StickManLogo from './StickManLogo.svelte';
 
 	const navLinks = PORTFOLIO_CONTENT.navLinks;
@@ -18,62 +19,81 @@
 			}
 		}
 	}
+
+	function handleReplayIntro() {
+		if (typeof window !== 'undefined') {
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+			window.dispatchEvent(new CustomEvent('replay-preloader'));
+		}
+	}
 </script>
 
 <footer
 	id="footer"
-	class="snap-section relative min-h-screen min-h-dvh w-full bg-[#000000] text-white py-16 sm:py-20 px-6 lg:px-16 overflow-hidden select-none z-20 flex flex-col justify-center"
+	class="relative w-full bg-[#1D1B2E] text-[#FAF6F0] py-16 sm:py-20 px-6 lg:px-16 overflow-hidden select-none z-20"
 	aria-label="Portfolio Footer"
 >
-	<div class="max-w-6xl w-full mx-auto flex flex-col justify-between min-h-[500px]">
-		<!-- Top Row: Logo & Brand (Open right space preserved) -->
+	<div class="max-w-6xl w-full mx-auto flex flex-col justify-between">
+		<!-- Top Row: Studio Sign-off & Brand -->
 		<div
-			class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start pb-16 border-b border-[#222222]"
+			class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-14 border-b border-[#FAF6F0]/12"
 		>
-			<!-- Left Column: Brand & Logo -->
-			<div class="lg:col-span-7 flex flex-col sm:flex-row items-start gap-8">
-				<!-- Large Stick Man Logo in Footer (White stroke on Black card) -->
-				<div class="p-3 border border-[#333333] bg-[#0A0A0A] flex items-center justify-center">
-					<StickManLogo section="footer" size={76} color="#FFFFFF" class="text-white" />
+			<div class="lg:col-span-7 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+				<div
+					class="p-4 rounded-2xl border border-[#FAF6F0]/15 bg-[#FAF6F0]/5 flex items-center justify-center"
+				>
+					<StickManLogo section="footer" size={64} color="#FAF6F0" class="text-[#FAF6F0]" />
 				</div>
 
 				<div class="flex flex-col">
-					<h2
-						class="font-heading text-[#FFFFFF] text-3xl sm:text-4xl uppercase tracking-tight leading-none"
-					>
-						DEMITRI
+					<h2 class="font-heading font-semibold text-[#FAF6F0] text-2xl sm:text-3xl tracking-tight">
+						Any questions? Let's build together.
 					</h2>
-					<p class="font-body text-sm text-[#FFFFFF]/70 mt-3 max-w-sm leading-relaxed">
-						{PORTFOLIO_CONTENT.tagline}
-					</p>
-					<p class="font-mono text-xs text-[#B76E79] mt-2 uppercase tracking-widest">
-						SOLVING BUSINESS PROBLEMS WITH CREATIVE TECH
+					<p class="font-body text-sm text-[#FAF6F0]/75 mt-2 max-w-md leading-relaxed">
+						{PORTFOLIO_CONTENT.tagline}. Available for full-stack architecture, operations tooling,
+						and applied AI systems.
 					</p>
 				</div>
 			</div>
 
-			<!-- Right Column: Big open space preserved as requested -->
-			<div class="hidden lg:block lg:col-span-5"></div>
+			<div class="lg:col-span-5 flex flex-wrap lg:justify-end gap-3">
+				<a
+					href="mailto:{PORTFOLIO_CONTENT.contact.email}"
+					class="pill-cta rounded-full bg-[#FAF6F0] text-[#1D1B2E] px-7 py-3.5 font-body text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap"
+				>
+					<span>Email Demitri</span>
+					<ArrowUpRight size={15} class="pill-arrow" />
+				</a>
+				<button
+					type="button"
+					onclick={handleReplayIntro}
+					class="rounded-full border border-[#FAF6F0]/25 hover:border-[#FAF6F0]/60 text-[#FAF6F0]/85 hover:text-[#FAF6F0] px-6 py-3.5 font-body text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+				>
+					Replay Intro
+				</button>
+			</div>
 		</div>
 
 		<!-- Middle Navigation Links -->
-		<div class="py-12 border-b border-[#222222] flex flex-wrap gap-8 sm:gap-12 items-center">
+		<div class="py-8 border-b border-[#FAF6F0]/12 flex flex-wrap gap-6 sm:gap-10 items-center">
 			{#each navLinks as item}
 				<a
 					href={item.target}
 					onclick={(e) => handleScrollTo(e, item.target)}
-					class="font-body font-medium text-xs uppercase tracking-[0.1em] text-white hover:text-[#4682B4] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4682B4]"
+					class="font-body font-medium text-xs tracking-wide text-[#FAF6F0]/75 hover:text-[#FAF6F0] cursor-pointer transition-colors"
 				>
-					{item.label}
+					{item.number}. {item.label}
 				</a>
 			{/each}
 		</div>
 
-		<!-- Bottom Row: Copyright and System Footnote -->
-		<div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-			<p class="font-body text-xs text-[#FFFFFF]/50">&copy; 2026 Demitri. All rights reserved.</p>
-			<p class="font-mono text-xs text-[#FFFFFF]/40 tracking-wider uppercase">
-				ENGINEERED WITH SVELTEKIT &amp; TAILWIND
+		<!-- Bottom Row -->
+		<div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4">
+			<p class="font-body text-xs text-[#FAF6F0]/60">
+				&copy; 2026 Demitri Echols. All rights reserved.
+			</p>
+			<p class="font-mono text-xs text-[#FAF6F0]/45">
+				Engineered with SvelteKit &amp; Interactive Canvas
 			</p>
 		</div>
 	</div>

@@ -199,8 +199,8 @@
 				ctx.restore();
 			}
 
-			projectAndDraw(icoVerts, icoEdges, '#222222', 0.36, 1.2);
-			projectAndDraw(octVerts, octEdges, '#8A4650', 0.28, 1.0);
+			projectAndDraw(icoVerts, icoEdges, '#1D1B2E', 0.42, 1.3);
+			projectAndDraw(octVerts, octEdges, '#8A4650', 0.34, 1.0);
 
 			animId = requestAnimationFrame(render);
 		}
@@ -230,194 +230,215 @@
 <section
 	id="why-me"
 	data-section="02"
-	class="snap-section relative z-10 flex min-h-screen min-h-dvh w-full items-center justify-center border-t border-[#E5E5E5]/70 bg-transparent px-5 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24"
+	class="snap-section relative z-10 flex min-h-screen min-h-dvh w-full flex-col justify-center border-t border-[#1D1B2E]/8 bg-transparent px-5 py-20 sm:px-10 sm:py-24 lg:px-16"
 	aria-label="Why Choose Demitri"
 >
+	<!-- Subtle Translucent Pastel Mint Wash Behind Section (Honeycomb remains visible above it) -->
+	<div
+		class="pointer-events-none absolute inset-x-0 top-0 h-[62%] -z-10 bg-gradient-to-b from-[#BEE5D3]/38 via-[#BEE5D3]/18 to-transparent"
+		aria-hidden="true"
+	></div>
+
 	<div class="mx-auto w-full max-w-6xl">
-		<!-- Editorial Chapter Header -->
-		<div
-			class="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E5E5E5] pb-4 mb-10 lg:mb-12"
-		>
-			<span class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-[#555555]">
+		<!-- Section Header -->
+		<div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 mb-6">
+			<span class="font-mono text-xs uppercase tracking-[0.14em] text-[#55535F]">
 				02 · Engineering Approach
 			</span>
-			<span class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[#777777]">
+			<span class="font-mono text-xs text-[#64626E]">
 				Operations Analytics · Full-Stack Systems
 			</span>
 		</div>
 
-		<div class="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
-			<!-- Left Column: Narrative & Philosophy -->
-			<div class="flex flex-col justify-between lg:col-span-6">
-				<div>
+		<!-- ─── Foldwild §8 Overlapping Cover Architecture: Pastel Telemetry Frame + White Card ─── -->
+		<div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-0">
+			<!-- Left / Underlay Visual Frame: Pastel Mint/Lilac Telemetry Canvas -->
+			<div
+				class="lg:col-span-7 rounded-3xl p-6 sm:p-8 border border-[#1D1B2E]/10 shadow-[0_20px_54px_rgba(29,27,46,0.06)] backdrop-blur-md"
+				style="background: linear-gradient(135deg, rgba(190, 229, 211, 0.72) 0%, rgba(205, 187, 242, 0.56) 100%);"
+				aria-live="polite"
+			>
+				<!-- Telemetry Header -->
+				<div class="flex items-center justify-between pb-5 mb-5 border-b border-[#1D1B2E]/12">
+					<div class="flex items-center gap-2.5">
+						<Github size={18} class="text-[#1D1B2E]" />
+						<div>
+							<span class="font-heading text-sm font-semibold text-[#1D1B2E] block leading-tight">
+								Live Engineering Telemetry
+							</span>
+							<span class="font-mono text-[0.68rem] text-[#55535F]">
+								@{whyMe.githubUsername}
+							</span>
+						</div>
+					</div>
+
+					<span class="font-mono text-[0.68rem] uppercase tracking-wider text-[#55535F]">
+						{#if loading}
+							Syncing Live Data
+						{:else if isLive}
+							Live GitHub Sync
+						{:else}
+							Verified Snapshot
+						{/if}
+					</span>
+				</div>
+
+				<!-- 2x2 Crisp Metric Grid -->
+				<div
+					class="grid grid-cols-1 sm:grid-cols-2 rounded-2xl overflow-hidden border border-[#1D1B2E]/10 bg-white/75"
+				>
+					<div class="p-5 flex flex-col justify-between border-b border-[#1D1B2E]/10 sm:border-r">
+						<div>
+							<span class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block">
+								Repositories
+							</span>
+							<span
+								id="metric-repositories-count"
+								class="font-heading font-semibold block text-4xl tracking-tight text-[#1D1B2E] tabular-nums mt-1.5"
+							>
+								{totalRepos}
+							</span>
+						</div>
+						<span
+							class="font-mono mt-4 pt-2 border-t border-[#1D1B2E]/8 text-[0.68rem] text-[#55535F]"
+						>
+							{publicRepos} public · {totalCommits.toLocaleString()}+ commits
+						</span>
+					</div>
+
+					<div
+						class="relative min-h-[150px] flex items-center justify-center overflow-hidden border-b border-[#1D1B2E]/10 bg-[#FAF6F0]/55"
+					>
+						<canvas
+							bind:this={wireframeCanvas}
+							class="absolute inset-0 block h-full w-full"
+							aria-hidden="true"
+						></canvas>
+					</div>
+
+					<div
+						class="p-5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-[#1D1B2E]/10"
+					>
+						<div>
+							<span class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block">
+								Tech Environments
+							</span>
+							<span
+								id="metric-tech-stacks-count"
+								class="font-heading font-semibold block text-4xl tracking-tight text-[#1D1B2E] tabular-nums mt-1.5"
+							>
+								{techEnvironments}
+							</span>
+						</div>
+						<span
+							class="font-mono mt-4 pt-2 border-t border-[#1D1B2E]/8 text-[0.68rem] text-[#55535F]"
+						>
+							Svelte · TypeScript · Java · Python
+						</span>
+					</div>
+
+					<div class="p-5 flex flex-col justify-between">
+						<div>
+							<span class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block">
+								Years Shipping
+							</span>
+							<span
+								id="metric-years-active-count"
+								class="font-heading font-semibold block text-4xl tracking-tight text-[#1D1B2E] tabular-nums mt-1.5"
+							>
+								{yearsActive}+
+							</span>
+						</div>
+						<span
+							class="font-mono mt-4 pt-2 border-t border-[#1D1B2E]/8 text-[0.68rem] text-[#55535F]"
+						>
+							Active since Feb 2023
+						</span>
+					</div>
+				</div>
+
+				<!-- Footer Link -->
+				<div class="mt-5 flex items-center justify-between">
+					<span class="font-mono text-[0.68rem] text-[#55535F]">Source Verification</span>
+					<a
+						href="https://github.com/{whyMe.githubUsername}"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="font-body inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D1B2E] hover:text-[#4682B4] transition-colors whitespace-nowrap"
+					>
+						<span>View GitHub Profile</span>
+						<ArrowUpRight size={14} />
+					</a>
+				</div>
+			</div>
+
+			<!-- Right / Overlapping White Editorial Cover Card (Foldwild §8 signature overlap) -->
+			<div class="lg:col-span-5 lg:-ml-10 relative z-20">
+				<div
+					class="rounded-3xl bg-white/94 backdrop-blur-md p-7 sm:p-9 lg:p-10 border border-[#1D1B2E]/8 shadow-[0_24px_64px_rgba(29,27,46,0.1)]"
+				>
+					<span class="font-mono text-xs uppercase tracking-[0.12em] text-[#64626E] block mb-3">
+						Approach
+					</span>
 					<h2
-						class="font-heading uppercase leading-[1.08] tracking-[-0.015em] text-[#000000]"
-						style="font-size: clamp(1.75rem, 3.6vw, 2.5rem); text-wrap: balance;"
+						class="font-heading font-semibold text-[#1D1B2E] leading-[1.12] tracking-[-0.02em]"
+						style="font-size: clamp(1.6rem, 2.8vw, 2.2rem); text-wrap: balance;"
 					>
 						{whyMe.heading}
 					</h2>
-
-					<div class="mt-7 space-y-5 max-w-prose">
-						{#each whyMe.paragraphs as paragraph, index}
-							<p
-								class="font-body text-[0.95rem] sm:text-base leading-relaxed {index === 0
-									? 'text-[#222222] font-medium'
-									: 'text-[#555555]'}"
-							>
-								{paragraph}
-							</p>
-						{/each}
-					</div>
-				</div>
-
-				<!-- Quiet Unboxed Metadata Footer -->
-				<div
-					class="mt-8 pt-5 border-t border-[#E5E5E5] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-[#555555]"
-				>
-					<span>360+ Verified Credentials</span>
-					<span aria-hidden="true" class="text-[#CCCCCC]">·</span>
-					<span>Commercial Production Delivery</span>
-					<span aria-hidden="true" class="text-[#CCCCCC]">·</span>
-					<span>United States</span>
-				</div>
-			</div>
-
-			<!-- Right Column: Frosted Stencil GitHub Telemetry Folio -->
-			<div class="lg:col-span-6 relative flex flex-col">
-				<!-- Stepped White-on-White Stencil Layer Behind Card -->
-				<div
-					class="pointer-events-none absolute inset-0 translate-x-2.5 translate-y-2.5 stencil-plate -z-10 hidden sm:block"
-					aria-hidden="true"
-				></div>
-
-				<div
-					class="stencil-glass flex flex-col justify-between h-full p-6 sm:p-8 relative"
-					aria-live="polite"
-				>
-					<!-- Header Row -->
-					<div class="flex items-center justify-between border-b border-[#E5E5E5] pb-5 mb-6">
-						<div class="flex items-center gap-2.5">
-							<Github size={17} class="text-[#111111]" />
-							<div>
-								<span class="font-heading text-xs uppercase tracking-wider text-[#111111] block">
-									GitHub Telemetry
-								</span>
-								<span class="font-mono text-[0.65rem] text-[#666666]">
-									@{whyMe.githubUsername}
-								</span>
-							</div>
-						</div>
-
-						<span class="font-mono text-[0.65rem] uppercase tracking-wider text-[#555555]">
-							{#if loading}
-								Syncing Live Data
-							{:else if isLive}
-								Live GitHub Sync
-							{:else}
-								Verified Snapshot
-							{/if}
-						</span>
-					</div>
-
-					<!-- Single-Elevation 2x2 Hairline Metric Grid -->
-					<div class="grid grid-cols-1 sm:grid-cols-2 border border-[#E5E5E5] bg-white/45 flex-1">
-						<!-- Top-Left: Repositories -->
-						<div class="p-5 flex flex-col justify-between border-b border-[#E5E5E5] sm:border-r">
-							<div>
-								<span
-									class="font-mono text-[0.65rem] font-medium uppercase tracking-[0.12em] text-[#666666] block"
-								>
-									Repositories
-								</span>
-								<span
-									id="metric-repositories-count"
-									class="font-heading block text-4xl tracking-tight text-[#000000] tabular-nums mt-2"
-								>
-									{totalRepos}
-								</span>
-							</div>
-							<span
-								class="font-mono mt-4 pt-2.5 border-t border-[#EAEAEA] text-[0.68rem] text-[#555555]"
-							>
-								{publicRepos} public · {totalCommits.toLocaleString()}+ commits
-							</span>
-						</div>
-
-						<!-- Top-Right: Spatial 3D Wireframe Canvas -->
-						<div
-							class="relative min-h-[150px] flex items-center justify-center overflow-hidden border-b border-[#E5E5E5] bg-white/25"
-						>
-							<canvas
-								bind:this={wireframeCanvas}
-								class="absolute inset-0 block h-full w-full"
-								aria-hidden="true"
-							></canvas>
-						</div>
-
-						<!-- Bottom-Left: Tech Stacks -->
-						<div
-							class="p-5 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-[#E5E5E5]"
-						>
-							<div>
-								<span
-									class="font-mono text-[0.65rem] font-medium uppercase tracking-[0.12em] text-[#666666] block"
-								>
-									Tech Environments
-								</span>
-								<span
-									id="metric-tech-stacks-count"
-									class="font-heading block text-4xl tracking-tight text-[#000000] tabular-nums mt-2"
-								>
-									{techEnvironments}
-								</span>
-							</div>
-							<span
-								class="font-mono mt-4 pt-2.5 border-t border-[#EAEAEA] text-[0.68rem] text-[#555555]"
-							>
-								Svelte · TypeScript · Java · Python
-							</span>
-						</div>
-
-						<!-- Bottom-Right: Years Shipping -->
-						<div class="p-5 flex flex-col justify-between">
-							<div>
-								<span
-									class="font-mono text-[0.65rem] font-medium uppercase tracking-[0.12em] text-[#666666] block"
-								>
-									Years Shipping
-								</span>
-								<span
-									id="metric-years-active-count"
-									class="font-heading block text-4xl tracking-tight text-[#000000] tabular-nums mt-2"
-								>
-									{yearsActive}+
-								</span>
-							</div>
-							<span
-								class="font-mono mt-4 pt-2.5 border-t border-[#EAEAEA] text-[0.68rem] text-[#555555]"
-							>
-								Active since Feb 2023
-							</span>
-						</div>
-					</div>
-
-					<!-- Footer Link -->
-					<div class="mt-6 flex items-center justify-between pt-2">
-						<span class="font-mono text-[0.65rem] uppercase tracking-wider text-[#666666]">
-							Source Verification
-						</span>
-						<a
-							href="https://github.com/{whyMe.githubUsername}"
-							target="_blank"
-							rel="noopener noreferrer"
-							class="font-mono inline-flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-[#111111] hover:text-[#4682B4] transition-colors whitespace-nowrap"
-						>
-							<span>View GitHub Profile</span>
-							<ArrowUpRight size={13} />
-						</a>
+					<p class="font-body text-[0.95rem] text-[#55535F] leading-[1.75] mt-5">
+						{whyMe.paragraphs[0]}
+					</p>
+					<div
+						class="mt-6 pt-5 border-t border-[#1D1B2E]/10 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-[#64626E]"
+					>
+						<span>360+ Credentials</span>
+						<span aria-hidden="true">·</span>
+						<span>Commercial Delivery</span>
+						<span aria-hidden="true">·</span>
+						<span>USA</span>
 					</div>
 				</div>
 			</div>
+		</div>
+
+		<!-- ─── Two-Column Alternating Narrative Chapters Below Cover (Foldwild §8 Blocks) ─── -->
+		<div class="mt-14 lg:mt-20 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
+			<article
+				class="rounded-2xl bg-[#FBFAF8]/85 backdrop-blur-md p-7 sm:p-8 border border-[#1D1B2E]/8 shadow-[0_12px_32px_rgba(29,27,46,0.04)]"
+			>
+				<div class="flex items-center gap-3 mb-3">
+					<span
+						class="w-7 h-7 rounded-full bg-[#CDBBF2] text-[#1D1B2E] font-mono text-xs font-semibold flex items-center justify-center"
+					>
+						01
+					</span>
+					<h3 class="font-heading font-semibold text-lg text-[#1D1B2E]">
+						Operations &amp; Measurable Outcomes
+					</h3>
+				</div>
+				<p class="font-body text-[0.95rem] text-[#55535F] leading-[1.78]">
+					{whyMe.paragraphs[1]}
+				</p>
+			</article>
+
+			<article
+				class="rounded-2xl bg-[#FBFAF8]/85 backdrop-blur-md p-7 sm:p-8 border border-[#1D1B2E]/8 shadow-[0_12px_32px_rgba(29,27,46,0.04)]"
+			>
+				<div class="flex items-center gap-3 mb-3">
+					<span
+						class="w-7 h-7 rounded-full bg-[#F7C6B2] text-[#1D1B2E] font-mono text-xs font-semibold flex items-center justify-center"
+					>
+						02
+					</span>
+					<h3 class="font-heading font-semibold text-lg text-[#1D1B2E]">
+						End-to-End Execution &amp; AI Systems
+					</h3>
+				</div>
+				<p class="font-body text-[0.95rem] text-[#55535F] leading-[1.78]">
+					{whyMe.paragraphs[2]}
+				</p>
+			</article>
 		</div>
 	</div>
 </section>

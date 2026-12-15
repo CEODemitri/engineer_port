@@ -10,21 +10,40 @@
 	type CategoryFilter = (typeof categories)[number];
 
 	let selectedCategory = $state<CategoryFilter>('All');
+	let activeStageIndex = $state(0);
+	let stagePaused = $state(false);
+	let stageProgress = $state(0);
+	let stageMouseX = $state(0);
+	let stageMouseY = $state(0);
+
+	// Pointer drag state for vertical/horizontal swipe on stage
+	let pointerStartY = 0;
+	let pointerStartX = 0;
+	let isPointerDragging = false;
+
 	let activeCaseStudy = $state<ProjectItem | null>(null);
 	let activeMediaIndex = $state(0);
 
-	// Filtered studio projects
+	let activeStageProject = $derived(projects[activeStageIndex]);
+
+	// Filtered studio projects for the shelf grid
 	let filteredProjects = $derived(
 		selectedCategory === 'All'
 			? projects
 			: projects.filter((p) => p.category.english === selectedCategory)
 	);
 
-	// Mobile lightweight display: active subset with smooth randomized transitions
+	// Other projects for the Foldwild-style bottom shelf inside the Case Study Viewer
+	let otherProjects = $derived(
+		activeCaseStudy ? projects.filter((p) => p.id !== activeCaseStudy?.id) : []
+	);
+
+	// Mobile lightweight skills display: active 6 slots with randomized crossfade
 	const MOBILE_SLOT_COUNT = 6;
 	let mobileSlots = $state<number[]>([0, 1, 2, 3, 4, 5]);
 	let fadingSlot = $state<number | null>(null);
 	let slotTimer: ReturnType<typeof setInterval> | null = null;
+	let stageAutoplayTimer: ReturnType<typeof setInterval> | null = null;
 
 	// Reactive clone of repo timestamps so GitHub sync updates Mika cleanly
 	let repoTimestamps = $state<Record<number, { createdAt?: string; pushedAt?: string }>>({
@@ -77,9 +96,57 @@
 		return project.activityRow;
 	}
 
+	function selectStage(idx: number) {
+		activeStageIndex = ((idx % projects.length) + projects.length) % projects.length;
+		stageProgress = 0;
+	}
+
+	function handleStagePointerDown(e: PointerEvent) {
+		// Ignore drag when pressing interactive links or buttons inside the stage
+		const target = e.target as HTMLElement | null;
+		if (target?.closest('a, button')) return;
+		pointerStartY = e.clientY;
+		pointerStartX = e.clientX;
+		isPointerDragging = true;
+	}
+
+	function handleStagePointerUp(e: PointerEvent) {
+		if (!isPointerDragging) return;
+		isPointerDragging = false;
+		const dy = e.clientY - pointerStartY;
+		const dx = e.clientX - pointerStartX;
+		if (Math.abs(dy) > 48 || Math.abs(dx) > 48) {
+			if (dy < -48 || dx < -48) {
+				selectStage(activeStageIndex + 1);
+			} else if (dy > 48 || dx > 48) {
+				selectStage(activeStageIndex - 1);
+			}
+		}
+	}
+
+	function handleStageMouseMove(e: MouseEvent) {
+		const target = e.currentTarget as HTMLElement;
+		if (!target) return;
+		const rect = target.getBoundingClientRect();
+		stageMouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 20;
+		stageMouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 16;
+	}
+
+	function handleStageMouseLeave() {
+		stageMouseX = 0;
+		stageMouseY = 0;
+		stagePaused = false;
+		isPointerDragging = false;
+	}
+
 	function openCaseStudy(project: ProjectItem) {
 		activeCaseStudy = project;
 		activeMediaIndex = 0;
+		const idx = projects.findIndex((p) => p.id === project.id);
+		if (idx !== -1) {
+			activeStageIndex = idx;
+			stageProgress = 0;
+		}
 	}
 
 	function closeCaseStudy() {
@@ -127,6 +194,7 @@
 				})
 				.catch((err) => console.warn('Mika live GitHub sync:', err));
 
+			// Mobile random crossfade skill slots
 			slotTimer = setInterval(() => {
 				const slotIdx = Math.floor(Math.random() * MOBILE_SLOT_COUNT);
 				fadingSlot = slotIdx;
@@ -149,6 +217,19 @@
 					}, 50);
 				}, 380);
 			}, 2400);
+
+			// Foldwild-inspired 6s stage autoplay (pauses while hovering or modal open)
+			const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (!prefersReduced) {
+				stageAutoplayTimer = setInterval(() => {
+					if (stagePaused || activeCaseStudy) return;
+					stageProgress += 1.65;
+					if (stageProgress >= 100) {
+						stageProgress = 0;
+						activeStageIndex = (activeStageIndex + 1) % projects.length;
+					}
+				}, 100);
+			}
 		}
 	});
 
@@ -158,410 +239,432 @@
 			window.removeEventListener('keydown', handleGlobalKeyDown);
 		}
 		if (slotTimer) clearInterval(slotTimer);
+		if (stageAutoplayTimer) clearInterval(stageAutoplayTimer);
 	});
 </script>
 
 <section
 	id="skills-projects"
 	data-section="03"
-	class="snap-section relative min-h-screen min-h-dvh w-full flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-16 sm:py-20 lg:py-24 z-10 bg-transparent border-t border-[#E5E5E5]/70"
+	class="snap-section relative min-h-screen min-h-dvh w-full flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-20 sm:py-24 z-10 bg-transparent border-t border-[#1D1B2E]/8"
 	aria-label="Skills and Featured Work"
 >
 	<div class="max-w-6xl w-full mx-auto">
-		<!-- Editorial Chapter Header -->
-		<div
-			class="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E5E5E5] pb-4 mb-10"
-		>
-			<span class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-[#555555]">
-				03 · Capabilities &amp; Production Work
+		<!-- Section Header -->
+		<div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 mb-4">
+			<span class="font-mono text-xs uppercase tracking-[0.14em] text-[#55535F]">
+				03 · Selected Works &amp; Stack
 			</span>
-			<span
-				class="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-[#777777] tabular-nums"
-			>
-				{skills.length} Technologies · 04 Studio Editions
+			<span class="font-mono text-xs text-[#64626E] tabular-nums">
+				{skills.length} Technologies · 04 Editions
 			</span>
 		</div>
 
-		<!-- Section Display Heading -->
 		<div class="mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
 			<div>
 				<h2
-					class="font-heading text-[#000000] tracking-[-0.015em] uppercase leading-[1.08]"
-					style="font-size: clamp(1.75rem, 3.6vw, 2.5rem); text-wrap: balance;"
+					class="font-heading font-semibold text-[#1D1B2E] tracking-[-0.02em] leading-[1.08]"
+					style="font-size: clamp(1.85rem, 3.8vw, 2.75rem); text-wrap: balance;"
 				>
-					Engineering Discipline &amp; Shipped Editions
+					Interactive Production Showcase
 				</h2>
-				<p class="font-body text-sm sm:text-base text-[#555555] mt-2.5 max-w-2xl">
-					Select any volume cover to inspect multi-screen architecture previews, technical
-					tradeoffs, and live repository specifications.
+				<p class="font-body text-sm sm:text-base text-[#55535F] mt-2.5 max-w-2xl">
+					Step through each edition on the pastel stage or inspect the collection below for
+					architecture notes and live repositories.
 				</p>
 			</div>
 		</div>
 
-		<!-- ─── Subsection 1: Core Stack & Capabilities (Frosted Stencil Panel) ─── -->
-		<div class="mb-12 sm:mb-14 relative">
-			<div class="stencil-glass p-4 sm:p-6">
-				<div class="flex items-center justify-between border-b border-[#EAEAEA] pb-3 mb-4">
-					<h3 class="font-heading text-xs sm:text-sm text-[#111111] uppercase tracking-wider">
-						Core Stack &amp; Capabilities
-					</h3>
-					<span
-						class="font-mono text-[0.65rem] text-[#666666] uppercase tracking-wider sm:hidden tabular-nums"
-					>
-						Rotating {MOBILE_SLOT_COUNT} of {skills.length}
-					</span>
-					<span
-						class="hidden sm:inline-block font-mono text-[0.65rem] text-[#666666] uppercase tracking-wider"
-					>
-						Production Languages · Frameworks · Infrastructure
-					</span>
+		<!-- ─── Part A: Foldwild-Inspired Interactive Pastel Stage ─── -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<div
+			class="relative rounded-3xl overflow-hidden border border-[#1D1B2E]/10 shadow-[0_24px_64px_rgba(29,27,46,0.08)] backdrop-blur-md transition-colors duration-700 mb-14 select-none"
+			style="background-color: {activeStageProject.pastel.washRgba};"
+			role="region"
+			aria-label="Featured projects interactive stage"
+			onmouseenter={() => (stagePaused = true)}
+			onmousemove={handleStageMouseMove}
+			onmouseleave={handleStageMouseLeave}
+			onpointerdown={handleStagePointerDown}
+			onpointerup={handleStagePointerUp}
+		>
+			<div
+				class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center p-6 sm:p-9 lg:p-12 min-h-[520px] lg:min-h-[560px]"
+			>
+				<!-- Left Column: Vertical Numbered Tab List + 2px Animated Progress Bar (Foldwild §5.4) -->
+				<div class="lg:col-span-4 flex flex-col justify-between h-full">
+					<div>
+						<p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-[#1D1B2E]/65 mb-5">
+							Edition Index
+						</p>
+
+						<div
+							class="flex flex-row lg:flex-col gap-3 sm:gap-4 overflow-x-auto pb-2 lg:pb-0"
+							role="tablist"
+							aria-label="Select featured edition"
+						>
+							{#each projects as project, idx}
+								{@const isActive = activeStageIndex === idx}
+								<button
+									type="button"
+									role="tab"
+									aria-selected={isActive}
+									onclick={() => selectStage(idx)}
+									onkeydown={(e) => {
+										if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+											e.preventDefault();
+											selectStage(idx + 1);
+										} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+											e.preventDefault();
+											selectStage(idx - 1);
+										}
+									}}
+									class="relative pl-4 py-1.5 text-left cursor-pointer transition-opacity duration-300 shrink-0 lg:shrink group {isActive
+										? 'opacity-100'
+										: 'opacity-55 hover:opacity-85'}"
+								>
+									<!-- Vertical 2px Progress Line on Left Edge -->
+									<span
+										class="absolute left-0 top-1 bottom-1 w-[2px] bg-[#1D1B2E]/18 overflow-hidden"
+										aria-hidden="true"
+									>
+										{#if isActive}
+											<span
+												class="block w-full bg-[#1D1B2E] transition-[height] duration-100 ease-linear"
+												style="height: {stageProgress}%;"
+											></span>
+										{/if}
+									</span>
+
+									<span class="flex items-baseline gap-2.5 whitespace-nowrap">
+										<span class="font-mono text-[0.68rem] text-[#1D1B2E]/70 tabular-nums">
+											0{project.vol}
+										</span>
+										<span class="font-heading text-lg sm:text-xl font-medium text-[#1D1B2E]">
+											{project.shortName}
+										</span>
+									</span>
+								</button>
+							{/each}
+						</div>
+					</div>
+
+					<!-- Active Project Synopsis + Pill CTA -->
+					<div class="mt-6 lg:mt-10 pt-5 border-t border-[#1D1B2E]/12">
+						<div class="flex items-center gap-2 text-xs font-mono text-[#1D1B2E]/75 mb-2">
+							<span class="font-mincho text-sm font-bold">{activeStageProject.element.kanji}</span>
+							<span>{activeStageProject.element.english}</span>
+							<span aria-hidden="true">·</span>
+							<span>{activeStageProject.category.english}</span>
+							<span aria-hidden="true">·</span>
+							<span class="tabular-nums">{activeStageProject.editionDate}</span>
+						</div>
+
+						<p class="font-body text-sm sm:text-[0.95rem] text-[#1D1B2E]/85 leading-relaxed mb-5">
+							{activeStageProject.tagline}
+						</p>
+
+						<div class="flex flex-wrap items-center gap-3">
+							<button
+								type="button"
+								onclick={() => openCaseStudy(activeStageProject)}
+								class="pill-cta rounded-full bg-[#1D1B2E] text-[#FAF6F0] px-7 py-3 font-body text-sm font-medium inline-flex items-center gap-2.5 shadow-[0_18px_40px_rgba(29,27,46,0.18)] cursor-pointer whitespace-nowrap"
+							>
+								<span>Discover</span>
+								<ArrowUpRight size={15} class="pill-arrow" />
+							</button>
+
+							<a
+								href={activeStageProject.codeLink}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="rounded-full bg-white/70 hover:bg-white text-[#1D1B2E] px-5 py-3 font-body text-xs font-medium inline-flex items-center gap-1.5 border border-[#1D1B2E]/12 transition-colors whitespace-nowrap"
+							>
+								<Github size={14} />
+								<span>GitHub</span>
+							</a>
+						</div>
+					</div>
 				</div>
 
-				<!-- Mobile View: Sleek 6-slot rotating fade grid (prevents chunky stack on mobile) -->
-				<div class="grid grid-cols-2 gap-2 sm:hidden" aria-label="Core skills rotating display">
-					{#each mobileSlots as skillIndex, slotIdx (slotIdx)}
-						{@const isFading = fadingSlot === slotIdx}
+				<!-- Right Column: Sculpted Overlapping Stage Panel + Monumental Display Lines -->
+				<div class="lg:col-span-8 relative flex flex-col items-center justify-center">
+					<!-- Centered Pastel Card Panel (Foldwild §5/§7 Card Anchor) -->
+					<div
+						class="relative w-full max-w-xl rounded-3xl p-5 sm:p-8 transition-colors duration-700 border border-white/60 shadow-[0_24px_54px_rgba(29,27,46,0.08)]"
+						style="background-color: {activeStageProject.pastel.panel};"
+					>
+						<!-- Back Parallax Accent Chip (Behind Title) -->
 						<div
-							class="relative flex items-center justify-between bg-white/75 border border-[#E5E5E5] px-3 py-2.5 text-xs font-mono font-medium text-[#111111] select-none transition-all duration-300 {isFading
-								? 'opacity-0 translate-y-1 border-[#B76E79]'
-								: 'opacity-100 translate-y-0 border-[#E5E5E5]'}"
+							class="hidden sm:flex items-center gap-2 absolute -top-4 left-6 z-0 rounded-2xl bg-white/85 backdrop-blur-md px-4 py-2 border border-[#1D1B2E]/8 shadow-sm transition-transform duration-300 ease-out"
+							style="transform: translate3d({stageMouseX * 0.45}px, {stageMouseY * 0.45}px, 0);"
 						>
-							<span class="truncate">{skills[skillIndex]}</span>
-							<span class="font-mono text-[0.58rem] text-[#888888] ml-1.5 shrink-0 tabular-nums">
-								{(skillIndex + 1).toString().padStart(2, '0')}
+							<span class="font-mono text-[0.68rem] text-[#55535F] tabular-nums">
+								{getDynamicActivityRow(activeStageProject)}
 							</span>
 						</div>
-					{/each}
-				</div>
 
-				<!-- Desktop View: Structured Swiss Typographic Grid (Zero cluttered pill scatter) -->
-				<div
-					class="hidden sm:grid sm:grid-cols-3 md:grid-cols-6 gap-x-6 gap-y-2.5"
-					aria-label="Technical skills list"
-				>
-					{#each skills as skill, idx}
-						<div
-							class="group flex items-baseline justify-between py-1.5 border-b border-[#EFEFEF] hover:border-[#8A4650] transition-colors duration-150"
-						>
-							<span
-								class="font-body text-[0.82rem] font-medium text-[#222222] group-hover:text-[#000000]"
+						<!-- Overlapping Figtree 500 Two-Line Stage Title -->
+						<div class="relative z-20 mb-4 pointer-events-none">
+							<h3
+								class="font-heading font-semibold text-[#1D1B2E] leading-[0.94] tracking-[-0.03em]"
+								style="font-size: clamp(2.1rem, 4.6vw, 3.6rem);"
 							>
-								{skill}
-							</span>
-							<span
-								class="font-mono text-[0.6rem] text-[#999999] group-hover:text-[#8A4650] tabular-nums transition-colors"
-							>
-								{(idx + 1).toString().padStart(2, '0')}
-							</span>
+								<span class="block">{activeStageProject.displayLines[0]}</span>
+								<span class="block text-[#1D1B2E]/75">{activeStageProject.displayLines[1]}</span>
+							</h3>
 						</div>
-					{/each}
+
+						<!-- Front Visual Frame with Parallax & Ground Shadow -->
+						<div
+							class="relative z-10 transition-transform duration-300 ease-out"
+							style="transform: translate3d({stageMouseX * 0.85}px, {stageMouseY * 0.85}px, 0);"
+						>
+							<button
+								type="button"
+								onclick={() => openCaseStudy(activeStageProject)}
+								class="w-full block rounded-2xl overflow-hidden bg-[#1D1B2E] border border-[#1D1B2E]/10 shadow-[0_20px_44px_rgba(29,27,46,0.16)] cursor-pointer group focus-visible:outline-none"
+								aria-label="Open case study for {activeStageProject.name}"
+							>
+								<div class="relative aspect-[16/10] w-full overflow-hidden">
+									{#if activeStageProject.video}
+										<video
+											src={activeStageProject.video}
+											poster={activeStageProject.image}
+											autoplay
+											loop
+											muted
+											playsinline
+											class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+										></video>
+									{:else}
+										<img
+											src={activeStageProject.image}
+											alt="{activeStageProject.name} stage preview"
+											referrerPolicy="no-referrer"
+											class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+										/>
+									{/if}
+									<div
+										class="absolute inset-0 bg-gradient-to-t from-[#1D1B2E]/65 via-transparent to-transparent flex items-end justify-between p-4"
+									>
+										<span class="font-mono text-[0.68rem] text-[#FAF6F0]/90">
+											{activeStageProject.techRow}
+										</span>
+										<span
+											class="w-9 h-9 rounded-full bg-[#FAF6F0] text-[#1D1B2E] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110"
+										>
+											<ArrowUpRight size={15} />
+										</span>
+									</div>
+								</div>
+							</button>
+
+							<!-- Elliptical Blur Shadow -->
+							<div
+								class="sculpture-shadow mx-auto w-3/4 h-5 mt-4 opacity-50"
+								aria-hidden="true"
+							></div>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
 
-		<!-- ─── Subsection 2: Upgraded Japanese Element Studio Grid ─── -->
-		<div>
-			<!-- Studio Header + Interactive Category Filter Bar -->
-			<div
-				class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 pb-3 border-b border-[#E5E5E5]"
-			>
+		<!-- ─── Part B: Pastel Collection Cards Shelf + Filter Controls ─── -->
+		<div class="mb-14">
+			<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
 				<div>
-					<h3 class="font-heading text-xs sm:text-sm text-[#000000] uppercase tracking-wider">
-						Featured Japanese Element Editions
-					</h3>
-					<span
-						class="font-mono text-[0.65rem] text-[#666666] uppercase tracking-wider block mt-0.5 tabular-nums"
-					>
-						Showing {filteredProjects.length.toString().padStart(2, '0')} of 04 Volumes
+					<span class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-[#64626E] block">
+						Collection Archive
 					</span>
+					<h3 class="font-heading text-xl sm:text-2xl font-semibold text-[#1D1B2E] mt-1">
+						All Studio Editions
+					</h3>
 				</div>
 
-				<!-- Functional Segmented Filter Controls -->
+				<!-- Interactive Category Filter Segmented Bar -->
 				<div
-					class="inline-flex flex-wrap items-center bg-white/75 backdrop-blur-sm border border-[#E5E5E5] p-1 gap-1 self-start sm:self-auto"
-					role="group"
-					aria-label="Filter projects by discipline"
+					class="inline-flex items-center gap-1 p-1 rounded-full bg-[#1D1B2E]/6 border border-[#1D1B2E]/10 self-start sm:self-auto overflow-x-auto max-w-full"
+					role="tablist"
+					aria-label="Filter projects by category"
 				>
-					{#each categories as category}
-						{@const isActive = selectedCategory === category}
+					{#each categories as cat}
+						{@const isActive = selectedCategory === cat}
 						<button
 							type="button"
-							onclick={() => (selectedCategory = category)}
-							class="px-3 py-1.5 text-[0.68rem] font-mono uppercase tracking-wider transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 min-h-[34px] {isActive
-								? 'bg-[#000000] text-white font-semibold'
-								: 'bg-transparent text-[#555555] hover:text-[#000000] hover:bg-black/5'}"
-							aria-pressed={isActive}
+							role="tab"
+							aria-selected={isActive}
+							onclick={() => (selectedCategory = cat)}
+							class="px-4 py-1.5 rounded-full font-body text-xs font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 {isActive
+								? 'bg-[#1D1B2E] text-[#FAF6F0] shadow-sm'
+								: 'text-[#55535F] hover:text-[#1D1B2E]'}"
 						>
-							{category}
+							{cat}
 						</button>
 					{/each}
 				</div>
 			</div>
 
-			<!-- Tighter, Cohesive Studio Grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+			<div
+				class="grid grid-cols-1 md:grid-cols-2 {filteredProjects.length >= 4
+					? 'xl:grid-cols-4'
+					: ''} gap-5 items-stretch"
+			>
 				{#each filteredProjects as project (project.id)}
-					<div data-id={project.id} class="project-card-wrapper relative flex flex-col">
-						<!-- Tactile Stepped Stencil Layer Behind Card -->
-						<div
-							class="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 stencil-plate -z-10 hidden sm:block"
-							aria-hidden="true"
-						></div>
-
-						<!-- Editorial Magazine Cover Card (Frosted Stencil Framing) -->
-						<article
-							id="project-card-{project.id}"
-							class="spec-card magazine-card flex flex-col w-full h-full relative select-none transition-all duration-200 hover:border-[#B76E79] hover:-translate-y-0.5 shadow-[0_8px_24px_rgba(0,0,0,0.035)] group"
-						>
-							<!-- Top Header Strip: LIVELEARNLOVE + Japanese Element -->
-							<header
-								class="px-5 py-3.5 bg-white/80 flex items-start justify-between border-b border-[#EAEAEA] relative z-10"
-							>
-								<div>
-									<h4
-										class="font-mono text-[0.62rem] font-normal text-[#6B6B6B] tracking-[0.16em] uppercase leading-none"
-									>
-										LIVELEARNLOVE
-									</h4>
-									<div class="flex items-center gap-2 mt-1.5">
-										<span
-											class="font-mincho text-xs font-semibold tracking-widest leading-none"
-											style="color: {project.element.color};"
-											title="Element: {project.element.english}"
-										>
-											{project.element.kanji}
-										</span>
-										<span class="font-mono text-[0.62rem] text-[#777777] uppercase tracking-wider">
-											{project.element.english}
-										</span>
-									</div>
-								</div>
-
-								<!-- Volume Number & Edition Date -->
-								<div class="text-right flex flex-col items-end leading-none">
-									<div class="flex items-baseline gap-0.5">
-										<span class="font-mincho italic text-xs text-[#7A3E4E] font-medium">
-											vol.
-										</span>
-										<span
-											class="font-mincho text-2xl sm:text-3xl font-bold text-[#7A3E4E] leading-none tracking-tighter tabular-nums"
-										>
-											{project.vol}
-										</span>
-									</div>
-									<span
-										class="font-mono text-[0.6rem] text-[#777777] tracking-wider mt-1 block tabular-nums"
-									>
-										{project.editionDate}
-									</span>
-								</div>
-							</header>
-
-							<!-- Middle Visual Area: Interactive Trigger for Case Study Drawer -->
-							<div class="relative w-full aspect-[16/10] bg-[#1E293B] overflow-hidden group/media">
-								{#if project.video}
-									<video
-										src={project.video}
-										poster={project.image}
-										autoplay
-										loop
-										muted
-										playsinline
-										class="w-full h-full object-cover group-hover/media:scale-105 transition-transform duration-700"
-									></video>
-								{:else}
-									<img
-										src={project.image}
-										alt="{project.name} preview"
-										referrerPolicy="no-referrer"
-										class="w-full h-full object-cover group-hover/media:scale-105 transition-transform duration-700"
-										loading="lazy"
-										onerror={(e) => {
-											const img = e.currentTarget as HTMLImageElement;
-											if (img && img.src !== project.thumbnail) img.src = project.thumbnail;
-										}}
-									/>
-								{/if}
-
-								<!-- Element-Tinted Frosted Glass Pane (Dissolves smoothly on hover) -->
-								<div
-									class="element-glass-overlay absolute inset-0 z-10 pointer-events-none"
-									style="background: linear-gradient(135deg, {project.element
-										.glassRgba} 0%, rgba(15, 23, 42, 0.32) 100%);
-									       box-shadow: inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.25);"
+					<article
+						id="project-card-{project.id}"
+						class="magazine-card group relative rounded-3xl p-5 flex flex-col justify-between transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-2 border border-[#1D1B2E]/10 shadow-[0_14px_34px_rgba(29,27,46,0.06)] backdrop-blur-sm"
+						style="background-color: {project.pastel.panel};"
+					>
+						<div>
+							<!-- Clean Header -->
+							<div class="flex items-center justify-between gap-2 mb-4">
+								<span class="font-mono text-[0.68rem] text-[#1D1B2E]/70 tabular-nums">
+									Vol. 0{project.vol} · {project.category.english}
+								</span>
+								<span
+									class="font-mincho text-sm font-bold"
+									style="color: {project.element.color};"
+									title={project.element.english}
 								>
-									<div
-										class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.08] to-transparent pointer-events-none"
-									></div>
-								</div>
+									{project.element.kanji}
+								</span>
+							</div>
 
-								<!-- Native button trigger over media pane -->
+							<!-- Artwork Frame -->
+							<div class="relative mb-4">
 								<button
 									type="button"
 									onclick={() => openCaseStudy(project)}
+									class="w-full block rounded-2xl overflow-hidden bg-[#1D1B2E] border border-[#1D1B2E]/10 shadow-[0_10px_24px_rgba(29,27,46,0.12)] cursor-pointer focus-visible:outline-none"
 									aria-label="Inspect case study for {project.name}"
-									class="absolute inset-0 z-[15] cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#8A4650]"
 								>
-									<span class="sr-only">Inspect case study for {project.name}</span>
+									<div class="relative aspect-[4/3] w-full overflow-hidden">
+										{#if project.video}
+											<video
+												src={project.video}
+												poster={project.image}
+												autoplay
+												loop
+												muted
+												playsinline
+												class="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-105"
+											></video>
+										{:else}
+											<img
+												src={project.image}
+												alt="{project.name} preview"
+												referrerPolicy="no-referrer"
+												loading="lazy"
+												class="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-105"
+												onerror={(e) => {
+													const img = e.currentTarget as HTMLImageElement;
+													if (img && img.src !== project.thumbnail) img.src = project.thumbnail;
+												}}
+											/>
+										{/if}
+									</div>
 								</button>
-
-								<!-- Vertical Japanese Script -->
-								<div
-									class="absolute top-3 right-3 z-20 writing-vertical-rl font-mincho text-white text-xs sm:text-sm tracking-[0.2em] font-medium drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] select-none pointer-events-none opacity-95"
-								>
-									{project.element.verticalPhrase}
-								</div>
-
-								<!-- Lower Contrast Scrim Strip -->
-								<div
-									class="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/90 via-black/75 to-black/45 text-white px-4 py-2.5 flex items-center justify-between border-t border-white/10"
-								>
-									<div class="pr-3 min-w-0">
-										<p
-											class="font-heading text-xs sm:text-[0.8rem] uppercase tracking-wider text-white truncate"
-										>
-											{project.name}
-										</p>
-										<p class="font-body text-[0.68rem] text-[#DDDDDD] truncate">
-											{project.tagline}
-										</p>
-									</div>
-									<div class="flex items-center gap-1.5 shrink-0">
-										{#if project.liveLink}
-											<a
-												href={project.liveLink}
-												target="_blank"
-												rel="noopener noreferrer"
-												aria-label="Open live demo of {project.name}"
-												class="w-7 h-7 flex items-center justify-center bg-white/15 hover:bg-[#4682B4] text-white transition-colors duration-150 cursor-pointer"
-												title="Live Project Demo"
-											>
-												<ExternalLink size={12} />
-											</a>
-										{/if}
-										{#if project.codeLink}
-											<a
-												href={project.codeLink}
-												target="_blank"
-												rel="noopener noreferrer"
-												aria-label="Open source code of {project.name}"
-												class="w-7 h-7 flex items-center justify-center bg-white/15 hover:bg-[#4682B4] text-white transition-colors duration-150 cursor-pointer"
-												title="View Repository"
-											>
-												<Github size={12} />
-											</a>
-										{/if}
-									</div>
-								</div>
 							</div>
 
-							<!-- Bottom Editorial Metadata Block -->
-							<div
-								class="p-5 bg-white/75 flex flex-col justify-between flex-1 border-t border-[#EAEAEA]"
+							<h4 class="font-heading font-semibold text-lg text-[#1D1B2E] leading-snug">
+								{project.name}
+							</h4>
+							<p class="font-body text-xs text-[#55535F] mt-1.5 line-clamp-2 leading-relaxed">
+								{project.tagline}
+							</p>
+						</div>
+
+						<!-- Bottom Strip with Foldwild Circular Arrow Badge -->
+						<div
+							class="mt-5 pt-3.5 border-t border-[#1D1B2E]/10 flex items-center justify-between gap-2"
+						>
+							<div class="min-w-0">
+								<p class="font-mono text-[0.62rem] text-[#55535F] truncate">
+									{project.tech.slice(0, 2).join(' · ')}
+								</p>
+								<p class="font-mono text-[0.6rem] text-[#64626E] tabular-nums truncate mt-0.5">
+									{getDynamicActivityRow(project)}
+								</p>
+							</div>
+
+							<button
+								type="button"
+								onclick={() => openCaseStudy(project)}
+								class="w-10 h-10 rounded-full bg-[#1D1B2E] text-[#FAF6F0] flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-300 group-hover:scale-110"
+								aria-label="Open {project.name} details"
 							>
-								<div>
-									<div class="flex items-baseline justify-between gap-2 mb-3">
-										<h5
-											class="font-mincho text-2xl font-bold text-[#2B181E] tracking-tight leading-none select-none"
-											title="{project.category.english} Category"
-										>
-											{project.category.kanji}
-										</h5>
-										<span class="font-mono text-[0.62rem] uppercase tracking-wider text-[#666666]">
-											{project.category.english} Edition
-										</span>
-									</div>
+								<ArrowUpRight size={15} />
+							</button>
+						</div>
+					</article>
+				{/each}
+			</div>
+		</div>
 
-									<div
-										class="space-y-1.5 border-t border-[#EAEAEA] pt-3 font-body text-[0.76rem] text-[#333333] leading-snug"
-									>
-										<div class="flex items-baseline gap-2">
-											<span
-												class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] min-w-[60px] shrink-0 font-medium"
-											>
-												Stack
-											</span>
-											<span class="text-[#111111] font-medium leading-snug">
-												{project.techRow}
-											</span>
-										</div>
+		<!-- ─── Part C: Core Stack & Capabilities (Frosted Ivory Panel, Mobile-Slim 6-Slot Fade) ─── -->
+		<div class="stencil-glass rounded-3xl p-5 sm:p-7">
+			<div
+				class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#1D1B2E]/10"
+			>
+				<h3 class="font-heading text-sm sm:text-base font-semibold text-[#1D1B2E]">
+					Core Stack &amp; Capabilities
+				</h3>
+				<span class="font-mono text-[0.68rem] text-[#64626E] sm:hidden tabular-nums">
+					Rotating {MOBILE_SLOT_COUNT} of {skills.length}
+				</span>
+				<span class="hidden sm:inline-block font-mono text-[0.68rem] text-[#64626E]">
+					Production Languages · Frameworks · Infrastructure
+				</span>
+			</div>
 
-										<div class="flex items-baseline gap-2">
-											<span
-												class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] min-w-[60px] shrink-0 font-medium"
-											>
-												Commits
-											</span>
-											<span class="text-[#444444] leading-snug tabular-nums">
-												{project.commitsRow}
-											</span>
-										</div>
+			<!-- Mobile: Sleek 6-slot rotating crossfade grid -->
+			<div class="grid grid-cols-2 gap-2 sm:hidden" aria-label="Core skills rotating display">
+				{#each mobileSlots as skillIndex, slotIdx (slotIdx)}
+					{@const isFading = fadingSlot === slotIdx}
+					<div
+						class="flex items-center justify-between rounded-xl bg-white/85 border border-[#1D1B2E]/10 px-3 py-2.5 text-xs font-mono font-medium text-[#1D1B2E] select-none transition-all duration-300 {isFading
+							? 'opacity-0 translate-y-1'
+							: 'opacity-100 translate-y-0'}"
+					>
+						<span class="truncate">{skills[skillIndex]}</span>
+						<span class="font-mono text-[0.58rem] text-[#64626E] ml-1.5 shrink-0 tabular-nums">
+							{(skillIndex + 1).toString().padStart(2, '0')}
+						</span>
+					</div>
+				{/each}
+			</div>
 
-										<div class="flex items-baseline gap-2">
-											<span
-												class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] min-w-[60px] shrink-0 font-medium"
-											>
-												Timeline
-											</span>
-											<span class="text-[#444444] leading-snug tabular-nums">
-												{getDynamicActivityRow(project)}
-											</span>
-										</div>
-									</div>
-								</div>
-
-								<!-- Clean Action Bar -->
-								<div
-									class="mt-4 pt-3 border-t border-[#EAEAEA] flex items-center justify-between gap-3"
-								>
-									<button
-										type="button"
-										onclick={() => openCaseStudy(project)}
-										class="font-mono text-[0.68rem] font-semibold text-[#8A4650] hover:text-[#111111] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap py-1"
-									>
-										<span>Inspect Case Study</span>
-										<ArrowUpRight size={12} />
-									</button>
-
-									<div class="flex items-center gap-4 shrink-0">
-										<a
-											href={project.liveLink}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="font-mono text-[0.66rem] text-[#4682B4] hover:underline uppercase inline-flex items-center gap-1 whitespace-nowrap"
-										>
-											<span>Demo</span>
-											<ExternalLink size={10} />
-										</a>
-										<a
-											href={project.codeLink}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="font-mono text-[0.66rem] text-[#4682B4] hover:underline uppercase inline-flex items-center gap-1 whitespace-nowrap"
-										>
-											<span>Repo</span>
-											<Github size={10} />
-										</a>
-									</div>
-								</div>
-							</div>
-						</article>
+			<!-- Desktop: Structured 6-Column Index Grid -->
+			<div
+				class="hidden sm:grid grid-cols-3 md:grid-cols-6 gap-2.5"
+				aria-label="Core technical skills"
+			>
+				{#each skills as skill, idx}
+					<div
+						class="flex items-baseline justify-between gap-2 rounded-xl bg-white/75 border border-[#1D1B2E]/8 px-3 py-2.5 transition-colors hover:bg-white hover:border-[#1D1B2E]/25"
+					>
+						<span class="font-body text-xs font-medium text-[#1D1B2E] truncate">{skill}</span>
+						<span class="font-mono text-[0.58rem] text-[#64626E] tabular-nums shrink-0">
+							{(idx + 1).toString().padStart(2, '0')}
+						</span>
 					</div>
 				{/each}
 			</div>
 		</div>
 	</div>
 
-	<!-- ─── Interactive Editorial Case Study Drawer / Lightbox ─── -->
+	<!-- ─── Foldwild §7 Product Page Modal / Case Study Drawer ─── -->
 	{#if activeCaseStudy}
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 lg:p-10"
+			class="fixed inset-0 z-50 bg-[#1D1B2E]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 lg:p-10"
 			onclick={closeCaseStudy}
 		>
 			<div
-				class="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-white/95 backdrop-blur-md border border-[#D4D4D8] shadow-[0_24px_64px_rgba(0,0,0,0.18)] p-5 sm:p-8"
+				class="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-[#FBFAF8] border border-[#1D1B2E]/15 shadow-[0_32px_90px_rgba(29,27,46,0.28)]"
 				role="dialog"
 				aria-modal="true"
 				aria-label="{activeCaseStudy.name} Case Study"
@@ -571,184 +674,232 @@
 					if (e.key === 'Escape') closeCaseStudy();
 				}}
 			>
-				<!-- Modal Header -->
-				<div class="flex items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4 mb-6">
-					<div>
-						<div
-							class="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] uppercase tracking-wider text-[#666666]"
-						>
-							<span class="font-semibold" style="color: {activeCaseStudy.element.color};">
-								Vol. 0{activeCaseStudy.vol} · {activeCaseStudy.element.kanji}
-								{activeCaseStudy.element.english}
-							</span>
-							<span aria-hidden="true">·</span>
-							<span>{activeCaseStudy.category.english} Edition</span>
-							<span aria-hidden="true">·</span>
-							<span class="tabular-nums">{activeCaseStudy.editionDate}</span>
-						</div>
-						<h3
-							class="font-heading text-2xl sm:text-3xl text-[#000000] uppercase tracking-tight mt-1.5"
-						>
-							{activeCaseStudy.name}
-						</h3>
-						{#if activeCaseStudy.role}
-							<p class="font-body text-xs sm:text-sm text-[#555555] mt-1">
-								{activeCaseStudy.role}
-							</p>
-						{/if}
-					</div>
-
-					<button
-						type="button"
-						onclick={closeCaseStudy}
-						class="w-11 h-11 flex items-center justify-center border border-[#E5E5E5] bg-white text-[#111111] hover:border-[#000000] hover:bg-[#000000] hover:text-white transition-colors cursor-pointer shrink-0"
-						aria-label="Close case study"
-					>
-						<X size={20} />
-					</button>
-				</div>
-
-				<!-- Media Showcase Viewport -->
-				<div class="border border-[#E5E5E5] bg-[#111114] overflow-hidden mb-4">
-					{#if activeCaseStudy.video && activeMediaIndex === 0}
-						<video
-							src={activeCaseStudy.video}
-							poster={activeCaseStudy.image}
-							controls
-							autoplay
-							loop
-							muted
-							playsinline
-							class="w-full max-h-[380px] object-cover"
-						></video>
-					{:else}
-						{@const gallery = activeCaseStudy.gallery || [activeCaseStudy.image]}
-						<img
-							src={gallery[activeMediaIndex] || activeCaseStudy.image}
-							alt="{activeCaseStudy.name} screen {activeMediaIndex + 1}"
-							referrerPolicy="no-referrer"
-							class="w-full max-h-[380px] object-cover"
-						/>
-					{/if}
-				</div>
-
-				<!-- Multi-Screen Media Switcher -->
-				{#if (activeCaseStudy.gallery && activeCaseStudy.gallery.length > 1) || activeCaseStudy.video}
-					{@const gallery = activeCaseStudy.gallery || [activeCaseStudy.image]}
-					<div class="flex flex-wrap items-center gap-2 mb-6">
-						{#each gallery as _mediaSrc, idx}
-							<button
-								type="button"
-								onclick={() => (activeMediaIndex = idx)}
-								class="px-3 py-1.5 font-mono text-[0.66rem] uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap {activeMediaIndex ===
-								idx
-									? 'border-[#000000] bg-[#000000] text-white'
-									: 'border-[#E5E5E5] bg-white text-[#555555] hover:border-[#8A4650] hover:text-[#000000]'}"
-							>
-								{#if activeCaseStudy.video && idx === 0}
-									Reel Preview
-								{:else}
-									View 0{idx + 1}
-								{/if}
-							</button>
-						{/each}
-					</div>
-				{/if}
-
-				<!-- Editorial Breakdown Grid -->
-				<div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2 border-t border-[#EAEAEA]">
-					<div class="md:col-span-7 space-y-4">
+				<!-- Top Pastel Card Hero Band (Foldwild §7 Hero) -->
+				<div
+					class="p-5 sm:p-8 lg:p-10 transition-colors duration-500"
+					style="background-color: {activeCaseStudy.pastel.bg};"
+				>
+					<div class="flex items-start justify-between gap-4 mb-6">
 						<div>
-							<h4 class="font-mono text-[0.68rem] uppercase tracking-wider text-[#666666] mb-1.5">
-								Overview
-							</h4>
-							<p class="font-body text-sm sm:text-[0.95rem] text-[#222222] leading-relaxed">
-								{activeCaseStudy.description}
-							</p>
+							<div class="flex flex-wrap items-center gap-2 font-mono text-xs text-[#1D1B2E]/75">
+								<span class="font-semibold">
+									Edition 0{activeCaseStudy.vol} · {activeCaseStudy.element.kanji}
+									{activeCaseStudy.element.english}
+								</span>
+								<span aria-hidden="true">·</span>
+								<span>{activeCaseStudy.category.english}</span>
+								<span aria-hidden="true">·</span>
+								<span class="tabular-nums">{activeCaseStudy.editionDate}</span>
+							</div>
+							<h3
+								class="font-heading font-semibold text-3xl sm:text-4xl text-[#1D1B2E] tracking-[-0.02em] mt-2"
+							>
+								{activeCaseStudy.name}
+							</h3>
+							{#if activeCaseStudy.role}
+								<p class="font-body text-sm text-[#1D1B2E]/80 mt-1">
+									{activeCaseStudy.role}
+								</p>
+							{/if}
 						</div>
 
-						{#if activeCaseStudy.architectureNotes && activeCaseStudy.architectureNotes.length > 0}
-							<div>
-								<h4 class="font-mono text-[0.68rem] uppercase tracking-wider text-[#666666] mb-2">
-									Engineering Highlights
-								</h4>
-								<ul class="space-y-2">
-									{#each activeCaseStudy.architectureNotes as note}
-										<li
-											class="font-body text-sm text-[#444444] leading-relaxed flex items-start gap-2.5"
-										>
-											<span class="font-mono text-xs text-[#8A4650] mt-0.5 shrink-0">—</span>
-											<span>{note}</span>
-										</li>
-									{/each}
-								</ul>
+						<button
+							type="button"
+							onclick={closeCaseStudy}
+							class="w-11 h-11 rounded-full flex items-center justify-center bg-[#1D1B2E] text-[#FAF6F0] hover:scale-105 transition-transform cursor-pointer shrink-0"
+							aria-label="Close case study"
+						>
+							<X size={18} />
+						</button>
+					</div>
+
+					<!-- Centered Pastel Card Panel with Media -->
+					<div
+						class="rounded-2xl p-4 sm:p-6 border border-white/60 shadow-[0_20px_50px_rgba(29,27,46,0.1)]"
+						style="background-color: {activeCaseStudy.pastel.panel};"
+					>
+						<div class="rounded-xl overflow-hidden bg-[#1D1B2E] shadow-md">
+							{#if activeCaseStudy.video && activeMediaIndex === 0}
+								<video
+									src={activeCaseStudy.video}
+									poster={activeCaseStudy.image}
+									controls
+									autoplay
+									loop
+									muted
+									playsinline
+									class="w-full max-h-[380px] object-cover"
+								></video>
+							{:else}
+								{@const gallery = activeCaseStudy.gallery || [activeCaseStudy.image]}
+								<img
+									src={gallery[activeMediaIndex] || activeCaseStudy.image}
+									alt="{activeCaseStudy.name} screen {activeMediaIndex + 1}"
+									referrerPolicy="no-referrer"
+									class="w-full max-h-[380px] object-cover"
+								/>
+							{/if}
+						</div>
+
+						<!-- Multi-Screen Switcher -->
+						{#if (activeCaseStudy.gallery && activeCaseStudy.gallery.length > 1) || activeCaseStudy.video}
+							{@const gallery = activeCaseStudy.gallery || [activeCaseStudy.image]}
+							<div class="flex flex-wrap items-center gap-2 mt-4">
+								{#each gallery as _mediaSrc, idx}
+									<button
+										type="button"
+										onclick={() => (activeMediaIndex = idx)}
+										class="px-4 py-1.5 rounded-full font-body text-xs font-medium transition-colors cursor-pointer whitespace-nowrap {activeMediaIndex ===
+										idx
+											? 'bg-[#1D1B2E] text-[#FAF6F0]'
+											: 'bg-white/75 text-[#1D1B2E] hover:bg-white'}"
+									>
+										{#if activeCaseStudy.video && idx === 0}
+											Motion Reel
+										{:else}
+											View 0{idx + 1}
+										{/if}
+									</button>
+								{/each}
 							</div>
 						{/if}
 					</div>
+				</div>
 
-					<div
-						class="md:col-span-5 space-y-4 border-t md:border-t-0 md:border-l border-[#EAEAEA] pt-4 md:pt-0 md:pl-6"
-					>
-						{#if activeCaseStudy.metrics}
-							<div class="p-3.5 bg-[#FAFAFC] border border-[#E5E5E5]">
-								<span
-									class="font-mono text-[0.6rem] uppercase tracking-wider text-[#666666] block mb-1"
-								>
-									Measured Outcome
-								</span>
-								<span class="font-body text-sm font-semibold text-[#111111] tabular-nums">
-									{activeCaseStudy.metrics}
-								</span>
+				<!-- Inside the Build Section (Foldwild §7 Info + Outcome) -->
+				<div class="p-6 sm:p-8 lg:p-10 space-y-8">
+					<div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+						<div class="md:col-span-7 space-y-5">
+							<div>
+								<h4 class="font-mono text-xs uppercase tracking-wider text-[#64626E] mb-2">
+									Overview
+								</h4>
+								<p class="font-body text-[0.98rem] text-[#1D1B2E] leading-[1.75]">
+									{activeCaseStudy.description}
+								</p>
 							</div>
-						{/if}
 
-						<div class="space-y-2 text-xs">
-							<div>
-								<span class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] block">
-									Stack
-								</span>
-								<span class="font-body text-sm text-[#111111] font-medium">
-									{activeCaseStudy.techRow}
-								</span>
-							</div>
-							<div>
-								<span class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] block">
-									Activity
-								</span>
-								<span class="font-mono text-xs text-[#444444] tabular-nums">
-									{getDynamicActivityRow(activeCaseStudy)}
-								</span>
-							</div>
-							<div>
-								<span class="font-mono text-[0.6rem] uppercase tracking-wider text-[#777777] block">
-									Release History
-								</span>
-								<span class="font-mono text-xs text-[#444444] tabular-nums">
-									{activeCaseStudy.commitsRow}
-								</span>
-							</div>
+							{#if activeCaseStudy.architectureNotes && activeCaseStudy.architectureNotes.length > 0}
+								<div>
+									<h4 class="font-mono text-xs uppercase tracking-wider text-[#64626E] mb-3">
+										Inside the Build
+									</h4>
+									<ul class="space-y-2.5">
+										{#each activeCaseStudy.architectureNotes as note}
+											<li
+												class="font-body text-sm text-[#55535F] leading-relaxed flex items-start gap-2.5"
+											>
+												<span class="font-mono text-xs text-[#1D1B2E] mt-0.5 shrink-0">—</span>
+												<span>{note}</span>
+											</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
 						</div>
 
-						<!-- Modal Action Buttons -->
-						<div class="pt-3 flex flex-wrap gap-3">
-							<a
-								href={activeCaseStudy.liveLink}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex-1 min-w-[130px] font-body font-semibold text-white bg-[#000000] hover:bg-[#4682B4] text-[0.72rem] tracking-[0.1em] uppercase px-4 py-3 text-center inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-							>
-								<span>Live Demo</span>
-								<ExternalLink size={12} />
-							</a>
-							<a
-								href={activeCaseStudy.codeLink}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex-1 min-w-[130px] font-body font-semibold text-[#111111] border border-[#111111] hover:bg-[#111111] hover:text-white text-[0.72rem] tracking-[0.1em] uppercase px-4 py-3 text-center inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-							>
-								<span>Repository</span>
-								<Github size={12} />
-							</a>
+						<div class="md:col-span-5 space-y-5 md:border-l border-[#1D1B2E]/10 md:pl-7">
+							{#if activeCaseStudy.metrics}
+								<div
+									class="p-4 rounded-2xl border border-[#1D1B2E]/10"
+									style="background-color: {activeCaseStudy.pastel.panel};"
+								>
+									<span
+										class="font-mono text-[0.65rem] uppercase tracking-wider text-[#55535F] block mb-1"
+									>
+										Measured Outcome
+									</span>
+									<span class="font-heading text-base font-semibold text-[#1D1B2E] tabular-nums">
+										{activeCaseStudy.metrics}
+									</span>
+								</div>
+							{/if}
+
+							<div class="space-y-3 text-xs">
+								<div>
+									<span
+										class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block"
+									>
+										Stack
+									</span>
+									<span class="font-body text-sm text-[#1D1B2E] font-medium">
+										{activeCaseStudy.techRow}
+									</span>
+								</div>
+								<div>
+									<span
+										class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block"
+									>
+										Activity
+									</span>
+									<span class="font-mono text-xs text-[#55535F] tabular-nums">
+										{getDynamicActivityRow(activeCaseStudy)}
+									</span>
+								</div>
+								<div>
+									<span
+										class="font-mono text-[0.65rem] uppercase tracking-wider text-[#64626E] block"
+									>
+										Release History
+									</span>
+									<span class="font-mono text-xs text-[#55535F] tabular-nums">
+										{activeCaseStudy.commitsRow}
+									</span>
+								</div>
+							</div>
+
+							<!-- Action Pills -->
+							<div class="pt-2 flex flex-wrap gap-3">
+								<a
+									href={activeCaseStudy.liveLink}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="pill-cta flex-1 min-w-[130px] rounded-full font-body font-medium text-[#FAF6F0] bg-[#1D1B2E] text-xs px-5 py-3 text-center inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+								>
+									<span>Live Demo</span>
+									<ExternalLink size={12} />
+								</a>
+								<a
+									href={activeCaseStudy.codeLink}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="pill-cta flex-1 min-w-[130px] rounded-full font-body font-medium text-[#1D1B2E] border border-[#1D1B2E]/25 bg-white hover:bg-[#1D1B2E]/5 text-xs px-5 py-3 text-center inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+								>
+									<Github size={12} />
+									<span>Repository</span>
+								</a>
+							</div>
+						</div>
+					</div>
+
+					<!-- Bottom Shelf: Other Editions (Foldwild §7.5 Cards) -->
+					<div class="pt-6 border-t border-[#1D1B2E]/10">
+						<p class="font-mono text-xs uppercase tracking-wider text-[#64626E] mb-4">
+							More Studio Editions
+						</p>
+						<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+							{#each otherProjects as item}
+								<button
+									type="button"
+									onclick={() => openCaseStudy(item)}
+									class="group text-left p-4 rounded-2xl border border-[#1D1B2E]/8 transition-transform duration-300 hover:-translate-y-1 cursor-pointer flex items-center justify-between gap-3"
+									style="background-color: {item.pastel.panel};"
+								>
+									<div class="min-w-0">
+										<span class="font-mono text-[0.6rem] text-[#55535F] block tabular-nums">
+											Vol. 0{item.vol}
+										</span>
+										<span class="font-heading text-sm font-semibold text-[#1D1B2E] block truncate">
+											{item.name}
+										</span>
+									</div>
+									<span
+										class="w-8 h-8 rounded-full bg-[#1D1B2E] text-[#FAF6F0] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110"
+									>
+										<ArrowUpRight size={13} />
+									</span>
+								</button>
+							{/each}
 						</div>
 					</div>
 				</div>

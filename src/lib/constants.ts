@@ -2,8 +2,16 @@ export interface ProjectItem {
 	id: number;
 	vol: number;
 	name: string;
+	shortName: string;
+	displayLines: [string, string];
 	tagline: string;
 	description: string;
+	pastel: {
+		bg: string;
+		panel: string;
+		washRgba: string;
+		accent: string;
+	};
 	element: {
 		kanji: string;
 		english: string;
@@ -40,6 +48,7 @@ export interface CredentialItem {
 	title: string;
 	institution: string;
 	description: string;
+	tint: string;
 }
 
 export interface NavItem {
@@ -57,7 +66,7 @@ export const PORTFOLIO_CONTENT = {
 		title: 'Creative Developer & Systems Engineer',
 		tagline:
 			'Designing measurable full-stack products, operations tooling, and applied AI interfaces.',
-		ctaWork: 'My Work',
+		ctaWork: 'Discover Work',
 		ctaContact: 'Contact Me',
 		scrollHint: 'Scroll to Explore',
 		location: 'United States · Remote',
@@ -108,15 +117,23 @@ export const PORTFOLIO_CONTENT = {
 			id: 1,
 			vol: 1,
 			name: 'cydkix(ediX)',
+			shortName: 'cydkix(ediX)',
+			displayLines: ['cydkix', '(ediX)'],
 			tagline: 'Resume Bullet Point Editor For Busy Professionals',
 			description:
 				'Artificial Intelligence powered web application built to give busy professionals assistance with resume polishing and precision bullet generation.',
+			pastel: {
+				bg: '#F7C6B2',
+				panel: '#FBDDD0',
+				washRgba: 'rgba(247, 198, 178, 0.56)',
+				accent: '#8E5336'
+			},
 			element: {
 				kanji: '地',
 				english: 'Earth',
 				verticalPhrase: '大地の鼓動。',
 				color: '#8E5336',
-				glassRgba: 'rgba(142, 83, 54, 0.46)'
+				glassRgba: 'rgba(142, 83, 54, 0.36)'
 			},
 			category: {
 				kanji: '界面',
@@ -144,15 +161,23 @@ export const PORTFOLIO_CONTENT = {
 			id: 2,
 			vol: 2,
 			name: 'Kaeps Language Learning App',
+			shortName: 'Kaeps',
+			displayLines: ['Kaeps', 'language'],
 			tagline: 'Interactive web-based premium language learning application.',
 			description:
 				'High-quality premium lessons for academic enthusiasts learning languages with 3D tactile modules and real-time pronunciation feedback.',
+			pastel: {
+				bg: '#B7D3F3',
+				panel: '#D2E3F8',
+				washRgba: 'rgba(183, 211, 243, 0.56)',
+				accent: '#1B5B8E'
+			},
 			element: {
 				kanji: '火',
 				english: 'Fire',
 				verticalPhrase: '情熱の炎。',
 				color: '#B83A24',
-				glassRgba: 'rgba(184, 58, 36, 0.46)'
+				glassRgba: 'rgba(184, 58, 36, 0.36)'
 			},
 			category: {
 				kanji: '意匠',
@@ -180,15 +205,23 @@ export const PORTFOLIO_CONTENT = {
 			id: 3,
 			vol: 3,
 			name: 'Mika Astrology',
+			shortName: 'Mika',
+			displayLines: ['Mika', 'astrology'],
 			tagline: 'Multi-modal tool used for Astrology, Mythology and Cosmology.',
 			description:
 				'Powerful full-stack web application calculating real-time planetary ephemerides, astrological charts, and mythological cross-references.',
+			pastel: {
+				bg: '#BEE5D3',
+				panel: '#D7F0E4',
+				washRgba: 'rgba(190, 229, 211, 0.56)',
+				accent: '#2B8476'
+			},
 			element: {
 				kanji: '水',
 				english: 'Water',
 				verticalPhrase: '澄明の流波。',
 				color: '#1B5B8E',
-				glassRgba: 'rgba(27, 91, 142, 0.46)'
+				glassRgba: 'rgba(27, 91, 142, 0.36)'
 			},
 			category: {
 				kanji: '網際',
@@ -218,15 +251,23 @@ export const PORTFOLIO_CONTENT = {
 			id: 4,
 			vol: 4,
 			name: 'Savor Culinary AI',
+			shortName: 'Savor',
+			displayLines: ['Savor', 'culinary'],
 			tagline: 'Premium scrap food recipe and culinary idea generator.',
 			description:
 				'Instantly turns pantry surplus into gourmet recipes and ideas using smart generative culinary modeling.',
+			pastel: {
+				bg: '#F6E3A1',
+				panel: '#FAEDC4',
+				washRgba: 'rgba(246, 227, 161, 0.56)',
+				accent: '#8E5336'
+			},
 			element: {
 				kanji: '風',
 				english: 'Air',
 				verticalPhrase: '自由の旋風。',
 				color: '#2B8476',
-				glassRgba: 'rgba(43, 132, 118, 0.46)'
+				glassRgba: 'rgba(43, 132, 118, 0.36)'
 			},
 			category: {
 				kanji: '開発',
@@ -260,7 +301,8 @@ export const PORTFOLIO_CONTENT = {
 			title: "Bachelor's in Software Engineering",
 			institution: 'Western Governors University',
 			description:
-				'Actively pursuing degree coursework with an ongoing focus on distributed systems, algorithms, secure software lifecycles, and advanced computer science foundations.'
+				'Actively pursuing degree coursework with an ongoing focus on distributed systems, algorithms, secure software lifecycles, and advanced computer science foundations.',
+			tint: '#BEE5D3'
 		},
 		{
 			chapter: '02',
@@ -269,7 +311,8 @@ export const PORTFOLIO_CONTENT = {
 			title: 'Operations Analytics Background',
 			institution: 'Enterprise Operations & Systems',
 			description:
-				'A permanent, daily engineering practice: continuously driving measurable business results through data-driven architecture, root-cause optimization, and performance KPIs.'
+				'A permanent, daily engineering practice: continuously driving measurable business results through data-driven architecture, root-cause optimization, and performance KPIs.',
+			tint: '#CDBBF2'
 		},
 		{
 			chapter: '03',
@@ -278,7 +321,8 @@ export const PORTFOLIO_CONTENT = {
 			title: '360+ Technical Certifications',
 			institution: 'Google, IBM, and LinkedIn Learning',
 			description:
-				'An ongoing commitment to continuous learning: constantly pursuing new certifications, mastering cutting-edge cloud architectures, AI models, and full-stack disciplines.'
+				'An ongoing commitment to continuous learning: constantly pursuing new certifications, mastering cutting-edge cloud architectures, AI models, and full-stack disciplines.',
+			tint: '#F7C6B2'
 		},
 		{
 			chapter: '04',
@@ -287,7 +331,8 @@ export const PORTFOLIO_CONTENT = {
 			title: 'First Production Deployment',
 			institution: 'Independent Client Delivery',
 			description:
-				'Shipped first full-stack production application serving commercial users with 99.9% uptime.'
+				'Shipped first full-stack production application serving commercial users with 99.9% uptime.',
+			tint: '#B7D3F3'
 		},
 		{
 			chapter: '05',
@@ -296,7 +341,8 @@ export const PORTFOLIO_CONTENT = {
 			title: 'Started Building',
 			institution: 'Self-Directed Engineering',
 			description:
-				"Didn't wait for a degree — immersed into systems programming, open source, and shipping functional software."
+				"Didn't wait for a degree — immersed into systems programming, open source, and shipping functional software.",
+			tint: '#F6E3A1'
 		}
 	] as CredentialItem[],
 	contact: {
@@ -324,10 +370,10 @@ export const PORTFOLIO_CONTENT = {
 		]
 	},
 	navLinks: [
-		{ label: 'Home', target: '#home', number: '01' },
-		{ label: 'Why Me', target: '#why-me', number: '02' },
-		{ label: 'Skills & Work', target: '#skills-projects', number: '03' },
-		{ label: 'Credentials', target: '#credentials', number: '04' },
+		{ label: 'Showcase', target: '#home', number: '01' },
+		{ label: 'Approach', target: '#why-me', number: '02' },
+		{ label: 'Projects', target: '#skills-projects', number: '03' },
+		{ label: 'Trajectory', target: '#credentials', number: '04' },
 		{ label: 'Contact', target: '#contact', number: '05' }
 	] as NavItem[]
 };

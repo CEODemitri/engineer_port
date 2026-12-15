@@ -13,6 +13,7 @@
 
 	let activeSection = $state('#home');
 	let preloaderDone = $state(false);
+	let preloaderKey = $state(0);
 
 	const sectionIds = ['#home', '#why-me', '#skills-projects', '#credentials', '#contact'];
 
@@ -21,6 +22,8 @@
 
 	function initObservers() {
 		if (typeof window === 'undefined') return;
+		if (observer) observer.disconnect();
+		if (revealObserver) revealObserver.disconnect();
 
 		const sections = document.querySelectorAll<HTMLElement>('.snap-section');
 
@@ -55,7 +58,6 @@
 
 		sections.forEach((section, index) => {
 			observer?.observe(section);
-			// Setup subtle reveal for sections after hero
 			if (index > 0) {
 				section.classList.add('transition-reveal', 'reveal-settle');
 				revealObserver?.observe(section);
@@ -89,8 +91,14 @@
 		}
 	}
 
+	function handleReplayPreloader() {
+		preloaderDone = false;
+		preloaderKey += 1;
+	}
+
 	onMount(() => {
 		window.addEventListener('keydown', handleKeyDown);
+		window.addEventListener('replay-preloader', handleReplayPreloader);
 		if (preloaderDone) {
 			initObservers();
 		}
@@ -106,6 +114,7 @@
 	onDestroy(() => {
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('keydown', handleKeyDown);
+			window.removeEventListener('replay-preloader', handleReplayPreloader);
 		}
 		if (observer) observer.disconnect();
 		if (revealObserver) revealObserver.disconnect();
@@ -116,7 +125,9 @@
 <a href="#main-content" class="skip-to-content"> Skip to main content </a>
 
 <!-- Full-screen Honeycomb Preloader with left-to-right single wave ripple -->
-<Preloader onComplete={handlePreloaderComplete} />
+{#key preloaderKey}
+	<Preloader onComplete={handlePreloaderComplete} />
+{/key}
 
 <!-- Interactive Full-screen Honeycomb Grid Background (Interactive 3D elevation + tap support) -->
 <HoneycombBackground />
@@ -124,7 +135,7 @@
 <!-- Persistent 3D Geometric Background (Subtle wireframe floating shapes) -->
 <ThreeBackground />
 
-<!-- Navigation (Desktop fixed side right / Mobile top bar with drawer) -->
+<!-- Navigation (Foldwild-inspired top bar + circular menu overlay) -->
 <Navigation {activeSection} />
 
 <!-- Main Content Landmark -->
@@ -132,33 +143,33 @@
 	<!-- 01: Hero Section -->
 	<HeroSection />
 
-	<!-- 02: Why Me Section with GitHub Stats Box -->
+	<!-- 02: Why Me Section with Pastel Telemetry Cover & Overlap Card -->
 	<WhyMeSection />
 
-	<!-- 03: Skills & Featured Work (Interactive Expanding Squares) -->
+	<!-- 03: Skills & Featured Work (Interactive Pastel Stage + Collection Cards) -->
 	<SkillsProjectsSection />
 
-	<!-- 04: Credentials (Vertical Timeline) -->
+	<!-- 04: Credentials (Pastel Ledger) -->
 	<CredentialsSection />
 
-	<!-- 05: Contact (Direct Channels & Social Links) -->
+	<!-- 05: Contact (White-Mode Stencil Business Card) -->
 	<ContactSection />
 </main>
 
-<!-- Decorative Black Footer -->
+<!-- Studio Deep-Ink & Ivory Footer -->
 <Footer />
 
 <style>
 	:global(.transition-reveal) {
 		opacity: 0;
 		transition:
-			opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-			transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+			opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+			transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 		will-change: transform, opacity;
 	}
 
 	:global(.reveal-settle) {
-		transform: translateY(14px);
+		transform: translateY(16px);
 	}
 
 	:global(.transition-reveal.is-revealed) {
