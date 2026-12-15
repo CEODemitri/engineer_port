@@ -319,7 +319,7 @@
 							>
 								<div>
 									<h4
-										class="font-heading text-sm sm:text-base text-[#2B181E] tracking-[0.04em] uppercase leading-none"
+										class="font-mono text-[0.62rem] font-normal text-[#6B6B6B] tracking-[0.16em] uppercase leading-none"
 									>
 										LIVELEARNLOVE
 									</h4>

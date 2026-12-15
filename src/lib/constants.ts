@@ -107,7 +107,7 @@ export const PORTFOLIO_CONTENT = {
 		{
 			id: 1,
 			vol: 1,
-			name: 'Echora AI Platform',
+			name: 'cydkix(ediX)',
 			tagline: 'Resume Bullet Point Editor For Busy Professionals',
 			description:
 				'Artificial Intelligence powered web application built to give busy professionals assistance with resume polishing and precision bullet generation.',
@@ -127,8 +127,8 @@ export const PORTFOLIO_CONTENT = {
 			commitsRow: '428 commits, 36 merges, production release',
 			activityRow: '340 days alive, last touched 2 days ago',
 			editionDate: '2024.11.14',
-			liveLink: 'https://github.com/ceodemitri/echora',
-			codeLink: 'https://github.com/ceodemitri/echora',
+			liveLink: 'https://github.com/ceodemitri/cydkix(ediX)',
+			codeLink: 'https://github.com/ceodemitri/cydkix(ediX)',
 			thumbnail: '/assets/images/project-1-thumb.png',
 			image: '/projects/echora-1.png',
 			gallery: ['/projects/echora-1.png', '/projects/echora-2.png'],
